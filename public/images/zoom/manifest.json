@@ -1,0 +1,42 @@
+{
+  "lat": 43.85926,
+  "lon": 18.4332,
+  "levels": [
+    {
+      "z": 2,
+      "src": "/images/zoom/z02.jpg"
+    },
+    {
+      "z": 4,
+      "src": "/images/zoom/z04.jpg"
+    },
+    {
+      "z": 6,
+      "src": "/images/zoom/z06.jpg"
+    },
+    {
+      "z": 8,
+      "src": "/images/zoom/z08.jpg"
+    },
+    {
+      "z": 10,
+      "src": "/images/zoom/z10.jpg"
+    },
+    {
+      "z": 12,
+      "src": "/images/zoom/z12.jpg"
+    },
+    {
+      "z": 14,
+      "src": "/images/zoom/z14.jpg"
+    },
+    {
+      "z": 16,
+      "src": "/images/zoom/z16.jpg"
+    },
+    {
+      "z": 18,
+      "src": "/images/zoom/z18.jpg"
+    }
+  ]
+}

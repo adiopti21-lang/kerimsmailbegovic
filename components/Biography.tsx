@@ -1,0 +1,65 @@
+import { biography, profile } from "@/content/site";
+import Reveal from "./Reveal";
+import SectionHeading from "./SectionHeading";
+import PortraitFrame from "./PortraitFrame";
+
+export default function Biography() {
+  return (
+    <section id="biografija" className="rule-tick bg-surface py-20 md:py-28">
+      <div className="shell">
+        <SectionHeading eyebrow="Biografija" title={biography.heading} />
+
+        <div className="mt-14 grid gap-14 lg:grid-cols-[0.85fr_1.15fr] lg:gap-20">
+          <Reveal>
+            <div className="lg:sticky lg:top-28">
+              <PortraitFrame
+                src={biography.portrait}
+                alt={`${profile.fullName}, ${profile.role}`}
+                ratio="3 / 4"
+                tone="light"
+              />
+
+              <div className="mt-6 border-t border-line pt-6">
+                <p className="font-eyebrow mb-2 text-muted">Funkcija</p>
+                <p className="font-display text-lg leading-snug text-body">
+                  {profile.role}
+                </p>
+                <p className="mt-1 text-sm text-body/60">
+                  Općina {profile.municipality}
+                </p>
+                <p className="mt-4 font-eyebrow text-copper">{profile.party}</p>
+              </div>
+            </div>
+          </Reveal>
+
+          <div>
+            <div className="space-y-7">
+              {biography.paragraphs.map((p, i) => (
+                <Reveal key={i} delay={i * 0.06}>
+                  <p
+                    className={
+                      i === 0
+                        ? "text-xl leading-relaxed text-body md:text-2xl"
+                        : "text-lg leading-relaxed text-body/75"
+                    }
+                  >
+                    {p}
+                  </p>
+                </Reveal>
+              ))}
+            </div>
+
+            {/* Pull quote — the thesis of the whole site, set once, large. */}
+            <Reveal className="mt-14">
+              <blockquote className="border-l-2 border-copper pl-7">
+                <p className="font-display text-[length:var(--text-headline)] leading-[1.15] text-signal">
+                  {profile.tagline}
+                </p>
+              </blockquote>
+            </Reveal>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}

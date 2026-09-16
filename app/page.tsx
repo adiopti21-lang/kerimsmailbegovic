@@ -1,0 +1,23 @@
+import Hero from "@/components/Hero";
+import Marquee from "@/components/Marquee";
+import Stats from "@/components/Stats";
+import Biography from "@/components/Biography";
+import Priorities from "@/components/Priorities";
+import Initiatives from "@/components/Initiatives";
+import OfficialSources from "@/components/OfficialSources";
+import Contact from "@/components/Contact";
+
+export default function HomePage() {
+  return (
+    <>
+      <Hero />
+      <Marquee />
+      <Stats />
+      <Biography />
+      <Priorities />
+      <Initiatives />
+      <OfficialSources />
+      <Contact />
+    </>
+  );
+}

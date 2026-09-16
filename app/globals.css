@@ -1,0 +1,322 @@
+@import "tailwindcss";
+
+/* ============================================================
+   KERIM SMAILBEGOVIĆ — Design tokens
+
+   Palette "Miljacka & Bakar": the river at night + Baščaršija copper.
+   Blue-dominant per brief; copper is the single warm accent and is
+   spent only on emphasis, never on large fields.
+
+   Two layers of token:
+     BRAND   — fixed hues, identical in both themes
+     SEMANTIC— surfaces/text/lines, swapped by [data-theme]
+   Components only ever reference SEMANTIC tokens, which is what makes
+   the light/dark switch a one-line change rather than a rewrite.
+   ============================================================ */
+
+@theme {
+  /* --- Brand constants --- */
+  --color-ink: #0b1b33;
+  --color-navy: #14336b;
+  --color-signal: #2f6bff;
+  --color-signal-soft: #6f9aff;
+  --color-copper: #c87f4a;
+  --color-copper-lift: #e0a071;
+
+  /* --- Semantic, theme-swapped (values live in :root below) --- */
+  --color-surface: var(--sf);
+  --color-surface-alt: var(--sf-alt);
+  --color-surface-deep: var(--sf-deep);
+  --color-surface-brand: var(--sf-brand);
+  --color-body: var(--tx);
+  --color-muted: var(--tx-muted);
+  --color-line: var(--ln);
+
+  /* --- Typography --- */
+  --font-display: var(--font-archivo), "Archivo", system-ui, sans-serif;
+  --font-body: var(--font-archivo), "Archivo", system-ui, sans-serif;
+
+  /* --- Type scale: campaign-poster ratios (display ~5x body) --- */
+  --text-mega: clamp(2.5rem, 7.6vw, 7.5rem);
+  --text-mega--line-height: 0.94;
+  --text-display: clamp(2rem, 5vw, 4.5rem);
+  --text-display--line-height: 1.02;
+  --text-headline: clamp(1.5rem, 3vw, 2.5rem);
+  --text-headline--line-height: 1.1;
+
+  /* --- Motion --- */
+  --ease-out-quint: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* --- Light (default) --- */
+:root {
+  --sf: #f6f4ef;
+  --sf-alt: #efebe2;
+  --sf-deep: #0b1b33;
+  --sf-brand: #14336b;
+  --tx: #0b1b33;
+  --tx-muted: #5c6675;
+  --ln: #ddd8ce;
+  color-scheme: light;
+}
+
+/* --- Dark --- */
+[data-theme="dark"] {
+  --sf: #0a1424;
+  --sf-alt: #0e1a2e;
+  --sf-deep: #050b16;
+  --sf-brand: #102850;
+  --tx: #e9eef7;
+  --tx-muted: #93a1b5;
+  --ln: #1e2d45;
+  color-scheme: dark;
+}
+
+/* ============================================================
+   Base
+   ============================================================ */
+
+@layer base {
+  * {
+    border-color: var(--color-line);
+  }
+
+  html {
+    -webkit-text-size-adjust: 100%;
+    scroll-behavior: smooth;
+  }
+
+  html.lenis,
+  html.lenis body {
+    height: auto;
+  }
+  html.lenis {
+    scroll-behavior: auto;
+  }
+  .lenis.lenis-smooth [data-lenis-prevent] {
+    overscroll-behavior: contain;
+  }
+
+  body {
+    background-color: var(--color-surface);
+    color: var(--color-body);
+    font-family: var(--font-body);
+    font-synthesis-weight: none;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+    transition: background-color 300ms var(--ease-out-quint),
+      color 300ms var(--ease-out-quint);
+  }
+
+  /* Display face = Archivo at an expanded width axis. The wide setting is
+     what gives headlines the campaign-poster presence; body stays normal. */
+  .font-display {
+    font-family: var(--font-display);
+    font-variation-settings: "wdth" 112;
+    letter-spacing: -0.022em;
+    font-weight: 700;
+  }
+
+  .font-eyebrow {
+    font-family: var(--font-body);
+    font-variation-settings: "wdth" 88;
+    text-transform: uppercase;
+    letter-spacing: 0.18em;
+    font-weight: 600;
+    font-size: 0.75rem;
+  }
+
+  /* Footer column headings. The plain eyebrow at 45% white was too grey to
+     read as a heading against the deep footer; this keeps the label shape
+     (uppercase, tracked) but carries full weight and a true italic so it
+     sits level with the wordmark opposite it. */
+  .font-eyebrow-strong {
+    font-family: var(--font-body);
+    font-variation-settings: "wdth" 92;
+    text-transform: uppercase;
+    letter-spacing: 0.16em;
+    font-weight: 700;
+    font-style: italic;
+    font-size: 0.8rem;
+    color: #ffffff;
+  }
+
+  ::selection {
+    background-color: var(--color-signal);
+    color: #fff;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--color-signal);
+    outline-offset: 3px;
+    border-radius: 2px;
+  }
+
+  [aria-hidden="true"] {
+    pointer-events: none;
+  }
+  [aria-hidden="true"] button,
+  [aria-hidden="true"] a {
+    pointer-events: auto;
+  }
+}
+
+/* ============================================================
+   Components
+   ============================================================ */
+
+@layer components {
+  /* One container for every band, so the wordmark, the headline and the
+     quick-nav all share a left edge. Widening it on large screens is what
+     moves the header left — changing only the header would break that
+     alignment and look worse than the problem it fixed. */
+  .shell {
+    width: 100%;
+    max-width: 84rem;
+    margin-inline: auto;
+    padding-inline: 1.25rem;
+  }
+  @media (min-width: 768px) {
+    .shell {
+      padding-inline: 2.5rem;
+    }
+  }
+  /* Above ~1600px the fixed 84rem left a dead margin either side and the
+     header read as stranded in the middle of the screen. These steps let the
+     content follow the viewport out without ever letting a text column grow
+     past a readable measure — the prose blocks carry their own ch limits. */
+  @media (min-width: 1600px) {
+    .shell {
+      max-width: 96rem;
+      padding-inline: 3.5rem;
+    }
+  }
+  @media (min-width: 1920px) {
+    .shell {
+      max-width: 108rem;
+      padding-inline: 4.5rem;
+    }
+  }
+
+  /* The rule that separates every major section: a hairline carrying a
+     copper tick at its left edge — a repeated structural signature. */
+  .rule-tick {
+    position: relative;
+    border-top: 1px solid var(--color-line);
+  }
+  .rule-tick::before {
+    content: "";
+    position: absolute;
+    top: -1px;
+    left: 0;
+    width: 3.5rem;
+    height: 3px;
+    background-color: var(--color-copper);
+  }
+
+  .link-underline {
+    background-image: linear-gradient(currentColor, currentColor);
+    background-size: 0% 2px;
+    background-repeat: no-repeat;
+    background-position: left bottom;
+    transition: background-size 260ms var(--ease-out-quint);
+  }
+  .link-underline:hover,
+  .link-underline:focus-visible {
+    background-size: 100% 2px;
+  }
+
+  /* The mandate line sits over the brightest part of the hero photograph —
+     the sunset directly behind it — where flat white type goes to mush. A
+     copper highlight sweeps along it so it reads as deliberate rather than as
+     text that happened to land on the sun, and the drop-shadow (not
+     text-shadow: background-clip:text makes the glyphs transparent, so a
+     text-shadow would paint over nothing) keeps the edges off the sky. */
+  .mandate-glint {
+    background-image: linear-gradient(
+      100deg,
+      #ffffff 0%,
+      #ffffff 36%,
+      var(--color-copper-lift) 50%,
+      #ffffff 64%,
+      #ffffff 100%
+    );
+    background-size: 260% 100%;
+    background-position: 130% 0;
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.7));
+    animation: mandate-glint 6s ease-in-out infinite;
+  }
+  @keyframes mandate-glint {
+    0%,
+    12% {
+      background-position: 130% 0;
+    }
+    88%,
+    100% {
+      background-position: -30% 0;
+    }
+  }
+
+  /* The intro's name line: each letter rises into place. */
+  @keyframes intro-letter {
+    from {
+      opacity: 0;
+      transform: translateY(14px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  /* Sparse, slow cloud wisps for the descent. Each layer is a wide soft
+     blob that drifts across; three of them at different speeds and offsets
+     read as thin high cloud rather than as a pattern. */
+  @keyframes cloud-drift {
+    from {
+      transform: translate3d(-12%, 0, 0) scale(1.05);
+    }
+    to {
+      transform: translate3d(12%, 0, 0) scale(1.15);
+    }
+  }
+}
+
+/* ============================================================
+   Motion — everything below no-ops under reduced motion.
+   ============================================================ */
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+  .reveal-on-scroll {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}
+
+@keyframes marquee-drift {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+.marquee-track {
+  animation: marquee-drift 46s linear infinite;
+  will-change: transform;
+}
+.marquee-track:hover {
+  animation-play-state: paused;
+}
