@@ -133,7 +133,7 @@ export default function Hero() {
       <div className="shell relative z-10 flex flex-1 items-center pb-12 pt-4 md:py-16">
         <div className="grid w-full items-center gap-12 lg:grid-cols-[1.55fr_0.45fr]">
           <div>
-            <h1 className="font-display text-[length:var(--text-mega)] leading-[0.94] text-white">
+            <h1 className="font-display t-mega text-[length:var(--text-mega)] leading-[0.94] text-white">
               {words.map((word, i) => (
                 <span
                   key={i}
@@ -200,7 +200,7 @@ export default function Hero() {
            the grid it sat after the last cell but still inside the divided
            run, with no rule under it, so the third row read as half a screen
            taller than the other two. Same pixels, different owner. */
-        className="relative z-10 border-t border-white/12 bg-ink/55 backdrop-blur-[2px]"
+        className="material-quicknav relative z-10 border-t border-white/12 bg-ink/55 backdrop-blur-[12px] backdrop-saturate-[160%]"
       >
         <div data-chat-stop="top-only" aria-hidden="true" className="h-0" />
         {/* border-b closes the run on mobile so all three cells are bounded

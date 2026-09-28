@@ -24,6 +24,8 @@ type SceneProps = {
   pointer: { x: number; y: number };
   light: boolean;
   touch?: boolean;
+  /** Set while the crest is coasting after a thrown release. */
+  gliding?: boolean;
 };
 
 type RootProps = SceneProps & { onReady?: () => void };

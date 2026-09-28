@@ -22,6 +22,7 @@ export default function OfficialSources() {
             <Reveal
               key={item.href}
               as="article"
+              tier="card"
               delay={i * 0.08}
               className="bg-surface transition-colors duration-300 hover:bg-surface-alt"
             >
@@ -44,7 +45,7 @@ export default function OfficialSources() {
                   {item.description}
                 </p>
 
-                <span className="mt-6 inline-flex items-center gap-1.5 border-t border-line pt-5 text-[14px] font-semibold text-signal">
+                <span className="mt-6 inline-flex items-center gap-1.5 border-t border-line pt-5 text-[14px] font-semibold text-signal-ink">
                   {new URL(item.href).hostname.replace("www.", "")}
                   <ArrowUpRight
                     size={15}

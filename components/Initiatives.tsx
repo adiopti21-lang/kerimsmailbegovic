@@ -2,6 +2,7 @@ import { ArrowUpRight, Check, Clock } from "lucide-react";
 import { initiatives } from "@/content/site";
 import SectionHeading from "./SectionHeading";
 import Reveal from "./Reveal";
+import RuleTick from "./RuleTick";
 
 /* Chronological because a mandate genuinely is a sequence — the year is the
    information here, not decoration.
@@ -15,7 +16,11 @@ export default function Initiatives() {
   const hasItems = initiatives.items.length > 0;
 
   return (
-    <section id="inicijative" className="rule-tick bg-surface py-20 md:py-28">
+    <section
+      id="inicijative"
+      className="relative bg-surface py-20 md:py-28"
+    >
+      <RuleTick />
       <div className="shell">
         <SectionHeading
           eyebrow="Inicijative"
@@ -28,7 +33,7 @@ export default function Initiatives() {
             href={initiatives.registerUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="group inline-flex items-center gap-2 text-[15px] font-semibold text-signal"
+            className="group inline-flex items-center gap-2 text-[15px] font-semibold text-signal-ink"
           >
             <span className="link-underline">
               {initiatives.registerLabel}
@@ -46,6 +51,7 @@ export default function Initiatives() {
               <Reveal
                 key={item.title}
                 as="li"
+                tier="card"
                 delay={(i % 2) * 0.08}
                 className="bg-surface p-7 md:p-8"
               >
@@ -89,7 +95,7 @@ export default function Initiatives() {
         )}
 
         {/* Verified mandate record. */}
-        <Reveal className="mt-16">
+        <Reveal tier="heading" className="mt-16">
           <p className="font-eyebrow mb-6 flex items-center gap-3 text-muted">
             <span className="block h-px w-8 bg-copper" />
             Mandat i sjednice
@@ -101,6 +107,7 @@ export default function Initiatives() {
             <Reveal
               key={`${item.year}-${item.title}`}
               as="li"
+              tier="body"
               delay={i * 0.06}
               className="group grid gap-4 border-b border-line py-8 transition-colors duration-300 hover:bg-surface-alt md:grid-cols-[9rem_1fr] md:gap-10 md:py-10"
             >

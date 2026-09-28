@@ -41,7 +41,7 @@ export default function Contact() {
               <button
                 type="button"
                 onClick={openInitiative}
-                className="group inline-flex items-center gap-3 bg-signal px-7 py-4 text-[15px] font-semibold tracking-tight text-white transition-colors duration-200 hover:bg-white hover:text-navy"
+                className="press group inline-flex items-center gap-3 bg-signal px-7 py-4 text-[15px] font-semibold tracking-tight text-white transition-colors duration-200 hover:bg-white hover:text-navy"
               >
                 <FilePlus2 size={18} />
                 {contact.ctaLabel}
@@ -56,7 +56,7 @@ export default function Contact() {
             </Reveal>
           </div>
 
-          <Reveal delay={0.18}>
+          <Reveal tier="card" delay={0.18}>
             <InitiativeJourney />
           </Reveal>
         </div>

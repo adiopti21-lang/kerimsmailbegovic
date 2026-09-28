@@ -75,7 +75,7 @@ export default function InitiativeJourney() {
     <div
       ref={ref}
       data-journey
-      className="relative border border-white/10 bg-white/[0.035] p-8 backdrop-blur-[1px] lg:p-10"
+      className="material-panel relative border border-white/10 bg-white/[0.05] p-8 lg:p-10"
     >
       <p className="font-eyebrow-strong mb-7 text-copper">Put inicijative</p>
 
@@ -150,7 +150,7 @@ export default function InitiativeJourney() {
                 </p>
                 <p
                   className={`mt-1.5 max-w-[38ch] text-[14px] leading-relaxed transition-colors duration-500 ${
-                    lit ? "text-white/65" : "text-white/30"
+                    lit ? "text-white/65" : "text-white/55"
                   }`}
                 >
                   {step.note}

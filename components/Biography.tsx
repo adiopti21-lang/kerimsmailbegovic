@@ -2,15 +2,21 @@ import { biography, profile } from "@/content/site";
 import Reveal from "./Reveal";
 import SectionHeading from "./SectionHeading";
 import PortraitFrame from "./PortraitFrame";
+import RuleTick from "./RuleTick";
+import SectionDim from "./SectionDim";
 
 export default function Biography() {
   return (
-    <section id="biografija" className="rule-tick bg-surface py-20 md:py-28">
+    <section
+      id="biografija"
+      className="relative bg-surface py-20 md:py-28"
+    >
+      <RuleTick />
       <div className="shell">
         <SectionHeading eyebrow="Biografija" title={biography.heading} />
 
         <div className="mt-14 grid gap-14 lg:grid-cols-[0.85fr_1.15fr] lg:gap-20">
-          <Reveal>
+          <Reveal tier="card">
             <div className="lg:sticky lg:top-28">
               <PortraitFrame
                 src={biography.portrait}
@@ -50,9 +56,9 @@ export default function Biography() {
             </div>
 
             {/* Pull quote — the thesis of the whole site, set once, large. */}
-            <Reveal className="mt-14">
+            <Reveal tier="heading" className="mt-14">
               <blockquote className="border-l-2 border-copper pl-7">
-                <p className="font-display text-[length:var(--text-headline)] leading-[1.15] text-signal">
+                <p className="font-display t-headline text-[length:var(--text-headline)] leading-[1.15] text-signal">
                   {profile.tagline}
                 </p>
               </blockquote>
@@ -60,6 +66,7 @@ export default function Biography() {
           </div>
         </div>
       </div>
+      <SectionDim />
     </section>
   );
 }

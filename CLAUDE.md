@@ -156,11 +156,76 @@ Sve poštuju `prefers-reduced-motion`.
 | `ANIM.MDT` | bakreni odsjaj kroz "MANDAT" + disanje | `globals.css` `@keyframes mandate-glint` (6 s) |
 | `ANIM.HERO` | ulazak elemenata heroja | `Hero.tsx` — `enter()`, `duration: 1.25` |
 | `ANIM.HEAD` | riječi naslova se dižu | `Hero.tsx` — `duration: 1.15` |
-| `ANIM.REVEAL` | pojavljivanje sekcija pri skrolu | [Reveal.tsx](components/Reveal.tsx) — `duration: 0.75` |
+| `ANIM.REVEAL` | pojavljivanje sekcija pri skrolu | [Reveal.tsx](components/Reveal.tsx) — **tierovi**, vidi dolje |
+| `ANIM.RULE2` | hairline sekcije se **crta** umjesto da se pojavi | [RuleTick.tsx](components/RuleTick.tsx) |
+| `ANIM.MASK` | brojevi u `STAT` izlaze ispod svoje ivice | [MaskReveal.tsx](components/MaskReveal.tsx) |
+| `ANIM.DIM` | `BIO` uzmiče dok `PRI` ulazi | [SectionDim.tsx](components/SectionDim.tsx) |
+| `ANIM.SWEEP` | tema se briše u krugu iz sklopke | `ThemeToggle.tsx` + `globals.css` `.theme-sweep` |
+| `ANIM.SHEET` | chat kao bottom sheet na telefonu | `ChatWidget.tsx` |
 | `ANIM.JRN` | 4 stanice "Put inicijative" | `InitiativeJourney.tsx` — `TICK_MS = 1000` |
 | `ANIM.LINK` | podvlaka pri hoveru | `globals.css` `.link-underline` (260 ms) |
 | `ANIM.CLOUD` | oblaci u dive-u | `globals.css` `@keyframes cloud-drift`; alfe u `SatelliteDive.tsx` |
 | `ANIM.MARQ` | pokretna traka | `Marquee.tsx` |
+| `ANIM.TOK` | **spring tokeni + gesture fizika** | [lib/motion.ts](lib/motion.ts) |
+| `ANIM.PRESS` | press feedback na svako dugme | `globals.css` `.press` |
+| `ANIM.THROW` | zamah grba u introu poslije otpuštanja prsta | `IntroExperience.tsx` `onUp` + `CrestDiamond.tsx` `GLIDE_RATE` |
+
+**`ANIM.TOK` — dvije opruge, ne četrdeset trajanja.** Sve što se *dira* ide na
+oprugu iz `lib/motion.ts`; sve što se *gleda* (intro, Reveal, ulazak heroja)
+ostaje na `cubic-bezier(0.22,1,0.36,1)` jer koreografiju niko ne prekida.
+
+| token | damping / response | gdje |
+|---|---|---|
+| `SPRING_UI` | 1.0 / 0.4 → `{bounce:0, duration:0.4}` | default, bez prebacivanja |
+| `SPRING_SHEET` | 0.8 / 0.3 → `{bounce:0.2, duration:0.3}` | chat panel; overshoot samo gdje je gest već nosio zamah |
+| `SPRING_TRACK` | 1.0 / 0.3 | povratak nečega što je prst držao |
+
+`project()` je Appleova eksponencijalna projekcija zamaha (`decelerationRate
+0.998`), **ne** `v²/2a` iz udžbenika. `damperRate()` prevodi response u `k` za
+R3F `useFrame` lag filtere — zato je praćenje grba `k ≈ 9.9`, a ne nekadašnjih
+3.0/5.0 (to je bilo ~1,3 s do cilja, pa je štit uvijek stizao poslije ruke).
+
+**`ANIM.THROW`.** `pointerup` uzme brzinu iz **četiri zadnja sempla** (jedan
+delta je šum — prst koji se već diže javi skoro nulu, pa bi zamah ispao
+zaustavljanje), projektuje gdje bi grb stao, pomjeri `pointer.x` tamo i
+prebaci follow na `GLIDE_RATE 2.4`. `pointercancel` **ne** baca — browser je
+uzeo pointer, korisnik nije ništa pustio.
+
+**`ANIM.PRESS` — zamka.** `.press` je **dupla klasa** (`.press.press`) iz istog
+razloga kao `.link-underline`: jedna klasa gubi od bilo koje `transition-*`
+utility, a skoro svako dugme nosi `transition-colors`. Zato deklaracija nosi i
+boje, ne samo `transform`. **Nikad na `motion.*` element** — Motion piše
+`transform` inline i inline pobjeđuje stylesheet; tamo ide `whileTap`.
+Press **preživljava** `prefers-reduced-motion`: 100 ms scale nije vestibularni
+pokret, a bez njega svaka kontrola djeluje pokvareno.
+
+**`ANIM.REVEAL` — tierovi.** Bilo je `y:28 / 750ms` za svih ~30 reveal-ova, pa
+je sekcija stizala istom težinom kao pasus u njoj. Sad: `heading` 18px/0,5s ·
+`body` 24px/0,55s · `card` 28px/0,65s (vrijednosti u `lib/motion.ts`). Krivulja
+ostaje expo — reveal niko ne prekida, pa je tween ispravan alat.
+
+**`ANIM.MARQ` — više nije CSS petlja.** Vezan na `useVelocity(scrollY)`: ubrza
+niz stranicu, uspori i **okrene smjer** uz stranicu. Brzina u mirovanju
+`50/46 %/s` = identična staroj 46 s petlji. Hover i dalje parkira.
+
+**`ANIM.SWEEP` — zamka.** Radi samo uz View Transitions (Chrome/Edge/Safari).
+Firefox i reduced-motion padaju na obični swap atributa — to je tačno ono što
+je bilo prije, pa nema regresije. `html.theme-sweep body { transition: none }`
+je **obavezan**: bez njega 300 ms `body` color transition razmaže ivicu kruga.
+
+**`ANIM.SHEET` — zamka.** `layout` i `drag` se biju oko transforma, pa je
+`layout={!dragging}`. Odluka o zatvaranju ide po **znaku brzine**
+(`velocity.y > 420`), ne po pređenom putu; put (`offset.y > 130`) je samo
+rezerva za otpuštanje bez brzine. `dragElastic` je asimetričan —
+`{top: 0.03, bottom: 0.55}`.
+
+**Materijali.** `.material-chrome` / `.material-pill` / `.material-quicknav` /
+`.material-panel` su hvatišta za `prefers-reduced-transparency` i
+`prefers-contrast: more` na dnu `globals.css`. Header je bio `surface/92` +
+`blur-md` — 92 % alfe nema šta miješati, pa je blur bio čista GPU cijena; sad
+je `/65` + `blur-[20px] saturate-180%`. Nav pill preko heroja je materijal,
+**poslije skrola je proziran** — `surface/70` preko `surface/92` je bio
+light-on-light i panel se gubio.
 
 **Zamke (već nas koštale):**
 

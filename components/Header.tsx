@@ -58,7 +58,7 @@ export default function Header() {
            above the menu so the X that closes it stays reachable. */
         className={`fixed inset-x-0 top-0 z-[80] transition-colors duration-300 ${
           scrolled
-            ? "border-b border-line bg-surface/92 backdrop-blur-md"
+            ? "material-chrome border-b border-line bg-surface/65 backdrop-blur-[20px] backdrop-saturate-[180%]"
             : "border-b border-transparent"
         }`}
         style={{
@@ -86,7 +86,7 @@ export default function Header() {
                theme switch — sideways with it. A relative offset moves the
                paint without touching the layout, which leaves the switch on
                the axis Mandat is measured against. */
-            className={`group font-display shrink-0 text-[19px] leading-none tracking-tight transition-colors md:text-[22px] lg:relative lg:left-[calc(50%_-_50vw_+_1cm)] lg:text-[25px] ${
+            className={`group font-display t-wordmark shrink-0 text-[19px] leading-none transition-colors md:text-[22px] lg:relative lg:left-[calc(50%_-_50vw_+_1cm)] lg:text-[25px] ${
               onDark ? "text-white" : "text-body"
             }`}
           >
@@ -157,12 +157,12 @@ export default function Header() {
                a solid surface; the offset then just looks like the nav
                sitting low. So it is dropped to true centre the moment the
                bar switches. */
-            className={`pointer-events-none absolute left-1/2 top-1/2 hidden -translate-x-1/2 -translate-y-1/2 items-center gap-8 border px-5 py-[7px] backdrop-blur-md transition-[colors,margin] duration-300 lg:flex xl:gap-9 ${
+            className={`pointer-events-none absolute left-1/2 top-1/2 hidden -translate-x-1/2 -translate-y-1/2 items-center gap-8 border px-5 py-[7px] transition-[colors,margin] duration-300 lg:flex xl:gap-9 ${
               scrolled ? "lg:mt-0" : "lg:mt-[10px]"
             } ${
               onDark
-                ? "border-white/15 bg-white/[0.07]"
-                : "border-line bg-surface/70"
+                ? "material-pill border-white/15 bg-white/[0.07] backdrop-blur-[20px] backdrop-saturate-[180%]"
+                : "border-line bg-transparent"
             }`}
           >
             {nav.map((item) => (
@@ -192,7 +192,7 @@ export default function Header() {
               onClick={() => setOpen((v) => !v)}
               aria-expanded={open}
               aria-label={open ? "Zatvori meni" : "Otvori meni"}
-              className={`grid h-10 w-10 place-items-center transition-colors lg:hidden ${
+              className={`press grid h-10 w-10 place-items-center transition-colors lg:hidden ${
                 onDark ? "text-white" : "text-body"
               }`}
             >
@@ -205,7 +205,7 @@ export default function Header() {
       <AnimatePresence>
         {open && (
           <motion.div
-            initial={{ opacity: 0 }}
+            initial={reduce ? false : { opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.25 }}
@@ -230,7 +230,7 @@ export default function Header() {
                 aria-label={`${emblems.party.label} — zvanična stranica`}
                 onClick={() => setOpen(false)}
                 className="group relative mx-auto block w-[min(62vw,250px)] overflow-hidden"
-                initial={{ opacity: 0, y: -14, scale: 0.96 }}
+                initial={reduce ? false : { opacity: 0, y: -14, scale: 0.96 }}
                 animate={{ opacity: 1, y: 0, scale: 1 }}
                 transition={{ delay: 0.05, duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
               >
@@ -265,7 +265,7 @@ export default function Header() {
                 {nav.map((item, i) => (
                   <motion.div
                     key={item.href}
-                    initial={{ opacity: 0 }}
+                    initial={reduce ? false : { opacity: 0 }}
                     animate={{ opacity: 1 }}
                     transition={{ delay: 0.06 * i + 0.1, duration: 0.4 }}
                   >
@@ -305,7 +305,7 @@ export default function Header() {
                   recoloured white; the stars are charges and stay. */}
               <motion.div
                 className="mt-[1.5cm] flex items-start justify-center gap-12"
-                initial={{ opacity: 0, y: 14 }}
+                initial={reduce ? false : { opacity: 0, y: 14 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: 0.42, duration: 0.5 }}
               >

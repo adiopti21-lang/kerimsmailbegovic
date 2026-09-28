@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { motion, AnimatePresence, useReducedMotion } from "motion/react";
+import { SPRING_SHEET } from "@/lib/motion";
 import { MessageSquare, X, Send, Check, AlertCircle } from "lucide-react";
 import { chatbot, profile } from "@/content/site";
 
@@ -35,7 +36,23 @@ export default function ChatWidget() {
   const [errorText, setErrorText] = useState("");
 
   const firstFieldRef = useRef<HTMLTextAreaElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
+  const launcherRef = useRef<HTMLButtonElement>(null);
   const reduce = useReducedMotion();
+
+  /* Below sm the panel is a bottom sheet, above it a corner popover. They are
+     genuinely different objects — a sheet is held and thrown, a popover is
+     opened and dismissed — so the drag, the origin and the entry differ. */
+  const [isSheet, setIsSheet] = useState(false);
+  const [dragging, setDragging] = useState(false);
+
+  useEffect(() => {
+    const mq = window.matchMedia("(max-width: 639px)");
+    const sync = () => setIsSheet(mq.matches);
+    sync();
+    mq.addEventListener("change", sync);
+    return () => mq.removeEventListener("change", sync);
+  }, []);
 
   /* The launcher keeps clear of any band marked [data-chat-stop] — the hero's
      quick-nav on load, the footer divider at the end. Measured against those
@@ -141,6 +158,54 @@ export default function ChatWidget() {
     };
   }, []);
 
+  /* Dismiss by clicking away. The panel claims role="dialog" and until now
+     the only ways out were Escape and the launcher — which meant a reader who
+     opened it by accident had to find the one button that closes it. The
+     launcher is excluded because it is a toggle and would otherwise close and
+     reopen in the same gesture. */
+  useEffect(() => {
+    if (!open) return;
+    const onDown = (e: PointerEvent) => {
+      const t = e.target as Node;
+      if (panelRef.current?.contains(t)) return;
+      if (launcherRef.current?.contains(t)) return;
+      setOpen(false);
+    };
+    document.addEventListener("pointerdown", onDown);
+    return () => document.removeEventListener("pointerdown", onDown);
+  }, [open]);
+
+  /* Focus trap. A dialog that lets Tab walk out into the page behind it is a
+     dialog only to sighted mouse users; for anyone on a keyboard the page is
+     still there, still reachable, and there is no way to tell that it is
+     supposed to be blocked. Focus returns to the launcher on close, so the
+     keyboard does not get dropped at the top of the document. */
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Tab" || !panelRef.current) return;
+      const focusable = panelRef.current.querySelectorAll<HTMLElement>(
+        'a[href], button:not([disabled]), textarea, input, select, [tabindex]:not([tabindex="-1"])',
+      );
+      if (!focusable.length) return;
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      const active = document.activeElement;
+      if (e.shiftKey && active === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && active === last) {
+        e.preventDefault();
+        first.focus();
+      }
+    };
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      launcherRef.current?.focus();
+    };
+  }, [open]);
+
   /* One widget, two framings. An initiative needs a location to be
      actionable, so that field is required in this mode only. */
   const isInitiative = mode === "initiative";
@@ -205,6 +270,7 @@ export default function ChatWidget() {
   return (
     <>
       <motion.button
+        ref={launcherRef}
         type="button"
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
@@ -212,6 +278,7 @@ export default function ChatWidget() {
         aria-label={open ? "Zatvori razgovor" : chatbot.title}
         initial={reduce ? false : { scale: 0, opacity: 0 }}
         animate={{ scale: 1, opacity: 1 }}
+        whileTap={{ scale: 0.97 }}
         transition={{ delay: 1.1, duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
         style={liftVar}
         /* Transition `bottom` too, so moving between rest lines glides rather
@@ -227,17 +294,78 @@ export default function ChatWidget() {
       <AnimatePresence>
         {open && (
           <motion.div
+            ref={panelRef}
+            /* Height was a hard cut between steps: question → details swapped
+               the content and the panel jumped to its new size in one frame.
+               Off while dragging — layout projection and a live drag both
+               want to own the transform, and letting them fight produces a
+               visible stutter under the thumb. */
+            layout={!dragging && !reduce}
             id="chat-panel"
             role="dialog"
+            aria-modal="true"
             aria-label={chatbot.title}
             data-lenis-prevent
-            initial={reduce ? { opacity: 0 } : { opacity: 0, y: 24, scale: 0.97 }}
+            /* A sheet rises from the edge it is attached to; a popover grows
+               out of the button that opened it. Entering one way and leaving
+               another is what makes a panel feel like it came from nowhere,
+               so exit mirrors entry in both cases. */
+            initial={
+              reduce
+                ? { opacity: 0 }
+                : isSheet
+                  ? { y: "100%" }
+                  : { opacity: 0, y: 24, scale: 0.97 }
+            }
             animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={reduce ? { opacity: 0 } : { opacity: 0, y: 16, scale: 0.98 }}
-            transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
-            style={liftVar}
-            className="fixed bottom-[calc(6rem+var(--chat-lift,0px))] right-5 z-[60] flex max-h-[min(600px,calc(100svh-8rem))] w-[calc(100vw-2.5rem)] flex-col overflow-hidden bg-surface shadow-[0_24px_80px_-12px_rgba(0,0,0,0.65)] ring-1 ring-white/15 sm:w-[400px] md:bottom-[calc(7rem+var(--chat-lift,0px))] md:right-7"
+            exit={
+              reduce
+                ? { opacity: 0 }
+                : isSheet
+                  ? { y: "100%" }
+                  : { opacity: 0, y: 16, scale: 0.98 }
+            }
+            transition={reduce ? { duration: 0.2 } : SPRING_SHEET}
+            drag={isSheet && !reduce ? "y" : false}
+            dragConstraints={{ top: 0, bottom: 0 }}
+            /* Asymmetric on purpose. Downward is the way out, so it follows
+               the thumb almost freely; upward there is nothing to reveal, so
+               0.03 gives the near-immovable resistance that says "this is the
+               end" without the dead stop that reads as the page freezing. */
+            dragElastic={{ top: 0.03, bottom: 0.55 }}
+            dragMomentum={false}
+            onDragStart={() => setDragging(true)}
+            onDragEnd={(_, info) => {
+              setDragging(false);
+              /* Velocity decides, not position. Judging by distance alone
+                 means a fast flick that only travelled 40px snaps back —
+                 which feels like the sheet ignored you — while a slow drag
+                 parked past halfway closes even though the hand stopped and
+                 clearly changed its mind. Distance is only the fallback for
+                 a release that carries no speed at all. */
+              const flung = info.velocity.y > 420;
+              const parked = info.velocity.y > -120 && info.offset.y > 130;
+              if (flung || parked) setOpen(false);
+            }}
+            style={{
+              ...liftVar,
+              transformOrigin: isSheet ? "50% 100%" : "100% 100%",
+            }}
+            className="fixed inset-x-0 bottom-0 z-[60] flex max-h-[86svh] w-full flex-col overflow-hidden bg-surface shadow-[0_24px_80px_-12px_rgba(0,0,0,0.65)] ring-1 ring-white/15 sm:inset-x-auto sm:bottom-[calc(6rem+var(--chat-lift,0px))] sm:right-5 sm:max-h-[min(600px,calc(100svh-8rem))] sm:w-[400px] md:bottom-[calc(7rem+var(--chat-lift,0px))] md:right-7"
           >
+            {/* Grabber. It is the whole affordance for the drag — without it
+                nothing tells you the sheet can be thrown away, and a gesture
+                nobody discovers may as well not exist. Hidden on the popover,
+                which is not draggable. */}
+            {isSheet && (
+              <div
+                aria-hidden="true"
+                className="flex shrink-0 justify-center bg-navy pt-2.5 sm:hidden"
+              >
+                <span className="block h-1 w-10 rounded-full bg-white/30" />
+              </div>
+            )}
+
             <div className="shrink-0 border-b border-white/10 bg-navy px-6 py-5">
               <div className="flex items-center gap-3">
                 <span className="grid h-9 w-9 shrink-0 place-items-center bg-signal font-display text-sm text-white">
@@ -371,7 +499,7 @@ export default function ChatWidget() {
                     type="button"
                     disabled={question.trim().length < 5}
                     onClick={() => setStep("details")}
-                    className="inline-flex w-full items-center justify-center gap-2 bg-signal px-5 py-3.5 text-[15px] font-semibold text-white transition-colors duration-200 hover:bg-navy disabled:cursor-not-allowed disabled:bg-line disabled:text-body/45"
+                    className="press inline-flex w-full items-center justify-center gap-2 bg-signal px-5 py-3.5 text-[15px] font-semibold text-white transition-colors duration-200 hover:bg-navy disabled:cursor-not-allowed disabled:bg-line disabled:text-body/45"
                   >
                     Nastavite
                   </button>
@@ -380,7 +508,7 @@ export default function ChatWidget() {
                     <button
                       type="button"
                       onClick={() => setStep("question")}
-                      className="px-4 py-3.5 text-[15px] font-semibold text-body/70 transition-colors hover:text-body"
+                      className="press px-4 py-3.5 text-[15px] font-semibold text-body/70 transition-colors hover:text-body"
                     >
                       Nazad
                     </button>
@@ -393,7 +521,7 @@ export default function ChatWidget() {
                         (isInitiative && !neighbourhood.trim())
                       }
                       onClick={submit}
-                      className="inline-flex flex-1 items-center justify-center gap-2 bg-signal px-5 py-3.5 text-[15px] font-semibold text-white transition-colors duration-200 hover:bg-navy disabled:cursor-not-allowed disabled:bg-line disabled:text-body/45"
+                      className="press inline-flex flex-1 items-center justify-center gap-2 bg-signal px-5 py-3.5 text-[15px] font-semibold text-white transition-colors duration-200 hover:bg-navy disabled:cursor-not-allowed disabled:bg-line disabled:text-body/45"
                     >
                       {busy ? "Šalje se…" : copy.sendLabel}
                       {!busy && <Send size={15} />}

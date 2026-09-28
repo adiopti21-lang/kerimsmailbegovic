@@ -23,6 +23,12 @@
   --color-copper: #c87f4a;
   --color-copper-lift: #e0a071;
 
+  /* Signal at link size. #2f6bff on the warm off-white surface measures
+     4.09:1 — under AA for anything below 24px, and the register links are
+     15px. This darker step measures 5.6:1 on --sf and stays the same hue;
+     in dark theme it swaps back to the soft tint, which already passes. */
+  --color-signal-ink: var(--sig-ink);
+
   /* --- Semantic, theme-swapped (values live in :root below) --- */
   --color-surface: var(--sf);
   --color-surface-alt: var(--sf-alt);
@@ -44,8 +50,23 @@
   --text-headline: clamp(1.5rem, 3vw, 2.5rem);
   --text-headline--line-height: 1.1;
 
-  /* --- Motion --- */
+  /* --- Tracking, per size step ---
+     One letter-spacing cannot serve 19px and 120px. Letters read further
+     apart as they grow, so display sizes need negative tracking and small
+     sizes need it back near zero. These pair with the size tokens above;
+     .font-display keeps -0.022em as the mid default for anything unlabelled. */
+  --tracking-mega: -0.038em;
+  --tracking-display: -0.028em;
+  --tracking-headline: -0.02em;
+  --tracking-wordmark: -0.006em;
+
+  /* --- Motion ---
+     Springs, not durations, for anything a finger touches. bounce 0 is
+     critically damped (no overshoot); the 0.2 variant is reserved for
+     motion that a gesture already set going. Mirrored in lib/motion.ts —
+     change both together. */
   --ease-out-quint: cubic-bezier(0.22, 1, 0.36, 1);
+  --press-scale: 0.97;
 }
 
 /* --- Light (default) --- */
@@ -57,6 +78,7 @@
   --tx: #0b1b33;
   --tx-muted: #5c6675;
   --ln: #ddd8ce;
+  --sig-ink: #1d55e0;
   color-scheme: light;
 }
 
@@ -69,6 +91,7 @@
   --tx: #e9eef7;
   --tx-muted: #93a1b5;
   --ln: #1e2d45;
+  --sig-ink: #6f9aff;
   color-scheme: dark;
 }
 
@@ -115,6 +138,49 @@
     font-variation-settings: "wdth" 112;
     letter-spacing: -0.022em;
     font-weight: 700;
+  }
+
+  /* Tracking by size step. Applied alongside .font-display, never instead
+     of it — .font-display carries the face and width axis, these carry the
+     spacing the size actually needs. */
+  .t-mega {
+    letter-spacing: var(--tracking-mega);
+  }
+  .t-display {
+    letter-spacing: var(--tracking-display);
+  }
+  .t-headline {
+    letter-spacing: var(--tracking-headline);
+  }
+  .t-wordmark {
+    letter-spacing: var(--tracking-wordmark);
+  }
+
+  /* Press feedback. The highlight belongs on pointer-down, not on release:
+     waiting for `click` is exactly what makes a tap feel dead, because the
+     finger is already lifting by the time anything happens. 100ms is short
+     enough to read as the surface giving rather than as an animation, which
+     is why it is exempted from the reduced-motion block below.
+
+     Doubled class on purpose — the same trap `.link-underline` documents.
+     A single-class rule loses to any `transition-*` utility on the element,
+     and almost every control here carries `transition-colors`; the utility
+     would replace this transition wholesale and the press would snap. `.press
+     .press` outranks it, so this declaration has to carry the colour fade
+     too — hence the full list rather than transform alone.
+
+     Do NOT put this on a motion.* element: Motion writes `transform` inline
+     and inline beats any stylesheet, so the scale would never paint. Those
+     use `whileTap` instead. */
+  .press.press {
+    transition:
+      transform 100ms ease-out,
+      color 200ms var(--ease-out-quint),
+      background-color 200ms var(--ease-out-quint),
+      border-color 200ms var(--ease-out-quint);
+  }
+  .press.press:active {
+    transform: scale(var(--press-scale));
   }
 
   .font-eyebrow {
@@ -198,21 +264,9 @@
     }
   }
 
-  /* The rule that separates every major section: a hairline carrying a
-     copper tick at its left edge — a repeated structural signature. */
-  .rule-tick {
-    position: relative;
-    border-top: 1px solid var(--color-line);
-  }
-  .rule-tick::before {
-    content: "";
-    position: absolute;
-    top: -1px;
-    left: 0;
-    width: 3.5rem;
-    height: 3px;
-    background-color: var(--color-copper);
-  }
+  /* The section rule — hairline plus copper tick — moved to
+     components/RuleTick.tsx so it can draw itself on entry. It is the site's
+     own structural signature, so it was the one thing worth animating. */
 
   .link-underline {
     background-image: linear-gradient(currentColor, currentColor);
@@ -260,18 +314,6 @@
     }
   }
 
-  /* The intro's name line: each letter rises into place. */
-  @keyframes intro-letter {
-    from {
-      opacity: 0;
-      transform: translateY(14px);
-    }
-    to {
-      opacity: 1;
-      transform: translateY(0);
-    }
-  }
-
   /* Sparse, slow cloud wisps for the descent. Each layer is a wide soft
      blob that drifts across; three of them at different speeds and offsets
      read as thin high cloud rather than as a pattern. */
@@ -298,25 +340,106 @@
     transition-duration: 0.001ms !important;
     scroll-behavior: auto !important;
   }
-  .reveal-on-scroll {
-    opacity: 1 !important;
-    transform: none !important;
+
+  /* Reduced motion means no vestibular motion, not no feedback. A 100ms
+     press scale is the interface answering the finger — removing it makes
+     every control feel broken, which helps nobody. It stays. */
+  .press.press {
+    transition-duration: 100ms !important;
   }
 }
 
-@keyframes marquee-drift {
+/* ============================================================
+   Materials — the translucent chrome resolves to solid surfaces when the
+   reader has asked for less transparency or more contrast. Classes are
+   attached in Header/Hero/InitiativeJourney; the blur utilities they carry
+   are overridden here rather than conditionally rendered, so there is one
+   place to look when a material misbehaves.
+   ============================================================ */
+
+@media (prefers-reduced-transparency: reduce) {
+  .material-chrome,
+  .material-pill,
+  .material-quicknav,
+  .material-panel {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    background-color: var(--color-surface) !important;
+  }
+  .material-quicknav,
+  [data-theme="dark"] .material-chrome,
+  [data-theme="dark"] .material-pill {
+    background-color: var(--color-surface-deep) !important;
+  }
+  .material-quicknav,
+  .material-panel {
+    color: #fff;
+  }
+  .material-panel {
+    background-color: var(--color-surface-brand) !important;
+  }
+}
+
+@media (prefers-contrast: more) {
+  .material-chrome,
+  .material-pill,
+  .material-quicknav,
+  .material-panel {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    border-color: currentColor !important;
+  }
+  .material-chrome,
+  .material-pill {
+    background-color: var(--color-surface) !important;
+  }
+  .material-quicknav {
+    background-color: var(--color-surface-deep) !important;
+  }
+  .material-panel {
+    background-color: var(--color-surface-brand) !important;
+  }
+}
+
+/* ============================================================
+   Theme wipe — the new theme arrives as a circle growing out of the switch
+   that caused it, rather than the browser's default cross-fade.
+
+   Scoped to the .theme-sweep class so it only ever applies to this one
+   transition; ThemeToggle adds it, starts the transition, and removes it
+   again. The custom properties are the switch's own centre and the distance
+   to the furthest corner, both measured at click time.
+
+   Firefox has no View Transitions yet and reduced-motion callers skip the
+   API entirely, so both fall through to the plain attribute swap and the
+   300ms colour transition on body — which is exactly what used to happen.
+   ============================================================ */
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+html.theme-sweep::view-transition-old(root) {
+  z-index: 0;
+}
+html.theme-sweep::view-transition-new(root) {
+  z-index: 1;
+  animation: theme-sweep 560ms var(--ease-out-quint);
+}
+
+/* The body colour transition would otherwise run underneath the wipe and
+   smear the edge of the circle. */
+html.theme-sweep body {
+  transition: none;
+}
+
+@keyframes theme-sweep {
   from {
-    transform: translateX(0);
+    clip-path: circle(0px at var(--vt-x) var(--vt-y));
   }
   to {
-    transform: translateX(-50%);
+    clip-path: circle(var(--vt-r) at var(--vt-x) var(--vt-y));
   }
-}
-
-.marquee-track {
-  animation: marquee-drift 46s linear infinite;
-  will-change: transform;
-}
-.marquee-track:hover {
-  animation-play-state: paused;
 }

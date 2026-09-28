@@ -57,6 +57,7 @@ export default function Priorities() {
             <Reveal
               key={item.id}
               as="article"
+              tier="card"
               delay={(i % 2) * 0.1}
               className="group relative bg-surface-deep p-8 transition-colors duration-300 hover:bg-white/[0.04] md:p-10"
             >
