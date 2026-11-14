@@ -7,10 +7,11 @@
    only a label. These are actual Esri World Imagery frames, each centred on
    Vijećnica, so every step of the fall shows the real place.
 
-   How the continuous zoom works: each level is 2x the scale of the one above
-   it. Holding level N at scale s and level N+1 at scale s/2 means both show
-   the same ground area, so cross-fading between them is invisible — the eye
-   reads one unbroken dive from orbit to a rooftop.
+   How the continuous zoom works: each ladder step is 4x the scale of the one
+   above it. Holding level N at scale s and level N+1 at scale s/4 means both
+   show the same ground area, so blending between them is invisible — the eye
+   reads one unbroken dive from orbit to a rooftop. The level we are in is
+   always fully opaque; the next one blooms in over it (see BASE + INCOMING).
 */
 
 import { useMemo } from "react";
@@ -44,6 +45,36 @@ export default function SatelliteDive({
 
   const frames = useMemo(() => LEVELS.map((z, i) => ({ z, i })), []);
 
+  /* BASE + INCOMING. The old version faded every frame (outgoing 1→0.1,
+     incoming 0.25→1), so the two opacities did not sum to 1 and whatever was
+     behind them — the opaque #03070f overlay — showed through as black, and
+     the small incoming square sat on top with a hard edge: stacked cards.
+
+     Now there are only ever two visible levels:
+       base     = the level we are in. ALWAYS opacity 1, never masked. It is
+                  at scale >= 1 (128vmax square), so it covers the whole
+                  screen — nothing dark can show through, by construction.
+       incoming = the next level, the same ground at 4x detail. It is a
+                  smaller square on top (scale 0.25 → 1) that fades in with a
+                  soft radial mask, so it blooms out of the centre without any
+                  edge. Once its edges have left the screen it opens to fully
+                  opaque and takes over as base — nothing pops at the hand-off.
+     A third level is mounted at opacity 0 purely so its JPEG is decoded
+     before it is needed. Frames keep their `key`, so an element moves from
+     incoming to base without remounting. */
+  const base = Math.min(Math.floor(pos), LEVELS.length - 1);
+  const u = pos - base; // 0 → 1 across the current step
+  const smooth = (x: number) => x * x * (3 - 2 * x);
+  const fadeIn = smooth(clamp01(u / 0.55));
+  /* The feather lives inside the patch (solid to 38%, gone by 70% of the way
+     to the corner — the edge midpoint is at 70.7%). From u≈0.82 on, the
+     patch's edges are off-screen on both axes, so the mask can open up to
+     fully solid for the hand-off. */
+  const open = smooth(clamp01((u - 0.82) / 0.18));
+  const maskA = 38 + 62 * open;
+  const maskB = 70 + 31 * open;
+  const incomingMask = `radial-gradient(circle at 50% 50%, #000 ${maskA}%, transparent ${maskB}%)`;
+
   return (
     <div
       aria-hidden="true"
@@ -51,20 +82,12 @@ export default function SatelliteDive({
       style={{ opacity: visible ? 1 : 0 }}
     >
       {frames.map(({ z, i }) => {
-        const d = i - pos;
-
-        /* Each level is only worth drawing within one step either side.
-           Anything further is either invisibly small or blown up past its
-           own resolution. */
-        if (d < -1.15 || d > 1.15) return null;
+        if (i < base || i > base + 2) return null;
 
         // Two levels apart in the ladder = 4x ground scale (z steps by 2).
-        const scale = Math.pow(4, -d);
-
-        const opacity =
-          d <= 0
-            ? clamp01(1 + d * 0.9) // fading out as we pass through it
-            : clamp01(1 - d * 0.75); // fading in from below
+        const scale = Math.pow(4, pos - i);
+        const isBase = i === base;
+        const isIncoming = i === base + 1;
 
         return (
           <img
@@ -74,15 +97,15 @@ export default function SatelliteDive({
             decoding="async"
             className="absolute left-1/2 top-1/2 max-w-none"
             style={{
-              /* 128vmax, not max(100vw,100vh). The frames are square; sized to
-                 the viewport they letterboxed on a wide screen and the level
-                 below showed through as a seam down the side. vmax keys to the
-                 LARGER axis, and the extra 28% covers the gap that appears
-                 mid-cross-fade when the incoming level is still under-scaled. */
+              /* 128vmax, not max(100vw,100vh). The frames are square; vmax
+                 keys to the LARGER axis, so even the base at scale 1 covers
+                 the whole screen on a wide or a tall viewport. */
               width: "128vmax",
               height: "128vmax",
               transform: `translate(-50%, -50%) scale(${scale})`,
-              opacity,
+              opacity: isBase ? 1 : isIncoming ? fadeIn : 0,
+              maskImage: isIncoming ? incomingMask : undefined,
+              WebkitMaskImage: isIncoming ? incomingMask : undefined,
               objectFit: "cover",
               willChange: "transform, opacity",
             }}
@@ -90,21 +113,55 @@ export default function SatelliteDive({
         );
       })}
 
-      {/* THE DARK WEDGES AT THE SIDES. Each satellite frame is square and the
-          cross-fade holds the incoming level under-scaled for a moment, so on
-          a wide viewport there is an instant per step where the outgoing
-          frame's edge is inside the screen and the ground behind it is the
-          next level still fading in — read as a dark band down each side.
-          The 128vmax oversizing narrows it; it cannot remove it without
-          blowing every frame past its own resolution.
+      {/* CLOUD VEIL. A bank of cloud the camera passes through around the
+          middle of the fall (p ≈ 0.34 → 0.68, peak at 0.5). It thickens over
+          the zoom change, covers the centre as well as the edges, then
+          thins out and reveals the next level. Same white radial blobs and
+          `cloud-drift` keyframes as the layers below — no new assets. Two
+          sheets drift in opposite directions so it never reads as one flat
+          fill. Driven by `p`, so it tracks the dive and is gone before the
+          landing. */}
+      {(() => {
+        const rise = smooth(clamp01((p - 0.34) / 0.16));
+        const fall = 1 - smooth(clamp01((p - 0.52) / 0.16));
+        const veil = rise * fall;
+        if (veil <= 0.001) return null;
+        const sheets = [
+          {
+            bg: "radial-gradient(ellipse 60% 55% at 22% 38%, rgba(255,255,255,0.95), transparent 70%), radial-gradient(ellipse 55% 50% at 78% 62%, rgba(255,255,255,0.9), transparent 68%), radial-gradient(ellipse 70% 45% at 50% 50%, rgba(255,255,255,0.7), transparent 72%)",
+            dur: 13,
+            delay: -3,
+            dir: "alternate",
+          },
+          {
+            bg: "radial-gradient(ellipse 55% 60% at 70% 30%, rgba(255,255,255,0.9), transparent 70%), radial-gradient(ellipse 60% 50% at 28% 72%, rgba(255,255,255,0.88), transparent 68%), radial-gradient(ellipse 65% 50% at 52% 48%, rgba(255,255,255,0.6), transparent 72%)",
+            dur: 17,
+            delay: -8,
+            dir: "alternate-reverse",
+          },
+        ];
+        return sheets.map((s, i) => (
+          <div
+            key={`veil-${i}`}
+            aria-hidden="true"
+            className="absolute will-change-transform"
+            style={{
+              inset: "-15%",
+              background: s.bg,
+              opacity: 0.82 * veil,
+              animation: `cloud-drift ${s.dur}s linear ${s.delay}s infinite ${s.dir}`,
+            }}
+          />
+        ));
+      })()}
 
-          So it is covered instead, by what would be there anyway on a fall
-          through the atmosphere: thin high cloud. Three translucent layers,
-          sparse, drifting at different speeds, strongest at the edges where
-          the wedges live and clearing to nothing in the centre so the
-          destination stays sharp. They thin out as the ground approaches —
-          below ~2km there is no cloud to fall through — and reach zero just
-          before Vijećnica fills the frame. */}
+      {/* EDGE CLOUDS. Left over from when the stacked frames left dark wedges
+          down each side. With a full-screen base frame there are no wedges
+          any more, so these are now just atmosphere: three translucent
+          layers drifting at different speeds, strongest at the edges and
+          clearing in the centre so the destination stays sharp. They thin out
+          as the ground approaches — below ~2km there is no cloud to fall
+          through — and reach zero just before Vijećnica fills the frame. */}
       {/* Constant edge haze — the guarantee. Whatever the blobs are doing,
           the outer 16% each side is never darker than this. */}
       {[0, 1].map((side) => (
@@ -196,7 +253,7 @@ export default function SatelliteDive({
         className="absolute inset-0"
         style={{
           background:
-            "radial-gradient(circle at 50% 50%, transparent 38%, rgba(200,127,74,0.20) 78%, rgba(11,27,51,0.85) 100%)",
+            "radial-gradient(circle at 50% 50%, transparent 38%, rgba(200,127,74,0.20) 78%, rgba(11,27,51,0.5) 100%)",
           opacity: 0.35 + p * 0.5,
         }}
       />

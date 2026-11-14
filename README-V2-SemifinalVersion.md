@@ -56,6 +56,13 @@ Sve su samostalne Playwright skripte. Trebaju pokrenut dev server na `:3002` i i
 - Ažurirana tabela sekcija (STAT je skyline, dodani INI.FORM i HVALA, ANIM.SKY, ANIM.MASK označen kao neaktivan).
 - Lista poznatih problema za INI.FORM.
 
+### 9. Intro — spuštanje kroz satelitske mape (`components/intro/SatelliteDive.tsx`)
+- **Problem:** svi zoom nivoi su bili djelimično prozirni (odlazni 1→0.1, dolazni 0.25→1, zbir ≠ 1), pa se kroz njih vidjela neprozirna pozadina `#03070f` overlaya. Mali dolazni kvadrat je stajao preko velikog sa tvrdom ivicom ("naslagane karte"). Navy vinjeta na rubovima je to dodatno potamnila.
+- **Rješenje, base + incoming:** nivo u kojem smo je uvijek opacity 1 i bez maske. Na skali ≥ 1 (128vmax) pokriva cijeli ekran, pa crno ne može da se vidi. Sljedeći nivo izrasta iz sredine preko njega sa mekom radijalnom maskom. Kad mu ivice izađu van ekrana (u ≈ 0.82), maska se otvori do pune, pa preuzimanje uloge base nema skoka. Treći nivo je montiran na opacity 0 samo radi dekodiranja JPEG-a unaprijed.
+- **Oblačni veo:** oko sredine spuštanja (p 0.34 → 0.68, vrh na 0.5) dva sloja oblaka (`cloud-drift`, suprotni smjerovi) se zgusnu preko cijele scene, pa se razrijede. Rubni oblaci su ostali kao atmosfera.
+- **Vinjeta:** navy na rubu smanjen sa 0.85 na 0.5.
+- **Mjereno** (headless Chrome, 16:9 i telefon, udio skoro crnih piksela tokom spuštanja): staro do **62.5%** cijelog kadra pri kraju spuštanja, novo najviše **0.5%**.
+
 ---
 
 ## Poznati problemi i otvorena pitanja
@@ -84,6 +91,7 @@ Sve su samostalne Playwright skripte. Trebaju pokrenut dev server na `:3002` i i
 - **Chat je brzi šalter za pitanja, a formalni predlozi idu u pisarnicu.** Ako pitate nešto kratko, odgovara chat. Ako želite da podnesete formalni prijedlog, chat vas uputi na formular, kao kad vas službenik na informacijama uputi na pravi šalter.
 - **Ograničenja (5 poruka u minuti, 10 u danu) su kao red na šalteru.** Sprječavaju da jedna osoba zauzme sve mjesto ili pošalje stotinu poruka odjednom.
 - **Dokumenti u `public/` su police sa javnim spisima.** Registar inicijativa je dostupan svima koji ga traže, a jedan dokument je i dalje na polici bez oznake, što treba riješiti.
+- **Uvodni "pad" kroz mape je kao zumiranje kroz prozor aviona.** Ranije je izgledalo kao da neko slaže fotografije jednu na drugu, a između njih se vidi crni sto. Sada je jedna fotografija uvijek cijela ispod, a sljedeća, oštrija, izrasta iz sredine kao kad se fokus izoštri. Na pola puta prođemo kroz oblak, kao avion kad se spušta, pa se ispod otvori grad.
 - **Skripte u `scripts/` su kontrolne liste za inspekciju.** Prije nego što se nešto predstavi javnosti, neko ih pokrene da provjeri da li svaka prostorija stoji, da li su vrata na mjestu i da li šalter radi.
 
 **Šta još nedostaje prije predstavljanja:** ključ za formu (bez njega šalter ne prima ništa), potvrda Kerima za GDPR tekst, i čišćenje nekoliko ostataka iz stare verzije.
