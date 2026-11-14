@@ -6,7 +6,8 @@ import SkyStill from "./SkyStill";
    Panorama je prozirni isječak ilustracije (bez bijele pozadine, boje i
    raspored nepromijenjeni). Refleksija je ISTA slika okrenuta u CSS-u —
    natpis se ne zrcali jer je poseban, živ tekst (slova su zasebni spanovi).
-   Boja: slika se u CSS-u prevodi u bakarne tonove (paleta sajta, bez plave).
+   Boja: slika se u CSS-u prevodi u plavo-sive tonove (siva dominira).
+   Ulazna animacija kreće tek kad sekcija uđe u ekran (SkyStill).
    Teme: u tamnoj temi se tonovi obrnu, pa bliži planovi postaju svijetli a
    daleki tamni — sve se slaže sa podlogom.
    Izgled, tema i pokret žive u globals.css pod `.sk-*`. */

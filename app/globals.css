@@ -343,23 +343,26 @@
    vidljivo i mirno.
    ============================================================ */
 
+/* Plavo-siva: siva dominira, plava je samo dašak (sepia → hue-rotate u
+   plavo, pa niska zasićenost). */
 :root {
-  --sk-ink: #8a4a22;
-  --sk-pulse: #d98a52;
-  --sk-line: #b8744a;
-  --sk-sig: #e0a071;
-  --sk-tone: grayscale(1) sepia(0.85) saturate(1.7) hue-rotate(-10deg);
-  --sk-glow: rgba(200, 127, 74, 0.2);
+  --sk-ink: #3e4a5a;
+  --sk-pulse: #4f78a8;
+  --sk-line: #8d99a8;
+  --sk-sig: #b9c8da;
+  --sk-tone: grayscale(1) sepia(0.45) hue-rotate(180deg) saturate(0.85)
+    brightness(0.95);
+  --sk-glow: rgba(110, 135, 165, 0.18);
 }
 
 [data-theme="dark"] {
-  --sk-ink: #e0a071;
-  --sk-pulse: #fff0e0;
-  --sk-line: #a8704a;
-  --sk-sig: #f0c9a3;
-  --sk-tone: grayscale(1) invert(1) sepia(0.8) saturate(1.2) hue-rotate(-14deg)
-    brightness(0.82);
-  --sk-glow: rgba(224, 160, 113, 0.16);
+  --sk-ink: #b7c1cd;
+  --sk-pulse: #e8f0fa;
+  --sk-line: #66768a;
+  --sk-sig: #a9bdd6;
+  --sk-tone: grayscale(1) invert(1) sepia(0.45) hue-rotate(180deg)
+    saturate(0.75) brightness(0.88);
+  --sk-glow: rgba(140, 165, 195, 0.14);
 }
 
 .sk-stage {
@@ -367,6 +370,7 @@
   overflow: hidden;
   max-width: 900px;
   margin-inline: auto;
+  container-type: inline-size;
   view-timeline: --sk block;
 }
 
@@ -417,25 +421,103 @@
   opacity: 0.55;
 }
 
-@keyframes sk-grow {
+/* ---- ULAZ: kreće tek kad sekcija uđe u ekran ----
+   SkyStill postavlja `data-armed` (JS radi → scena se sakrije) i
+   `data-inview` kad je ~35% sekcije vidljivo. Bez JS-a nema `data-armed`,
+   pa je sve odmah vidljivo. Redoslijed (~2.4 s):
+   0.0 horizont se crta od sredine → 0.25 grad izranja iz horizonta →
+   0.9 odraz se razlije po vodi → 1.1 linije → 1.2 slova jedno po jedno →
+   2.2 prvi prolaz sjaja, pa tek onda tihe petlje. */
+.sk-stage::after {
+  content: "";
+  position: absolute;
+  left: 4%;
+  right: 4%;
+  top: calc(100cqw * 288 / 688 - 1px); /* dno panorame (omjer slike) */
+  height: 1px;
+  background: linear-gradient(to right, transparent, var(--sk-line), transparent);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.sk-stage[data-armed]:not([data-inview]) .sk-sky,
+.sk-stage[data-armed]:not([data-inview]) .sk-reflect,
+.sk-stage[data-armed]:not([data-inview]) .sk-letters > span,
+.sk-stage[data-armed]:not([data-inview]) .sk-rule,
+.sk-stage[data-armed]:not([data-inview])::before {
+  opacity: 0;
+  animation: none;
+}
+
+.sk-stage[data-inview]::after {
+  animation: sk-horizon 1.1s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.sk-stage[data-inview] .sk-sky {
+  transform-origin: 50% 100%;
+  animation: sk-rise 1.5s cubic-bezier(0.22, 1, 0.36, 1) 0.25s both;
+}
+
+.sk-stage[data-inview] .sk-reflect {
+  transform-origin: 50% 0;
+  animation: sk-spill 1.3s cubic-bezier(0.22, 1, 0.36, 1) 0.9s both;
+}
+
+.sk-stage[data-inview] .sk-rule {
+  animation: sk-draw 1s cubic-bezier(0.22, 1, 0.36, 1) 1.1s both;
+}
+
+.sk-stage[data-inview] .sk-letters > span {
+  animation:
+    sk-letter-in 0.9s cubic-bezier(0.22, 1, 0.36, 1)
+      calc(1.2s + var(--i, 0) * 0.07s) both,
+    sk-pulse 7s ease-in-out calc(3s + var(--i, 0) * 0.17s) infinite;
+}
+
+.sk-stage[data-inview] .sk-reflect::after {
+  animation-delay: 2.2s;
+}
+
+.sk-stage[data-inview]::before {
+  animation: sk-breathe 14s ease-in-out 1.6s infinite alternate both;
+}
+
+@keyframes sk-horizon {
+  0% {
+    opacity: 0;
+    transform: scaleX(0);
+  }
+  40% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: scaleX(1);
+  }
+}
+
+@keyframes sk-rise {
   from {
     clip-path: inset(100% 0 0 0);
     opacity: 0;
-    transform: scale(1.03);
+    transform: translateY(14px);
+    filter: blur(3px);
   }
   to {
     clip-path: inset(0 0 0 0);
     opacity: 1;
     transform: none;
+    filter: none;
   }
 }
 
-@supports (animation-timeline: view()) {
-  .sk-sky {
-    transform-origin: 50% 100%;
-    animation: sk-grow cubic-bezier(0.22, 1, 0.36, 1) both;
-    animation-timeline: --sk;
-    animation-range: entry 0% entry 70%;
+@keyframes sk-spill {
+  from {
+    opacity: 0;
+    transform: scaleY(0.4);
+  }
+  to {
+    transform: none;
   }
 }
 
@@ -584,20 +666,6 @@
 }
 
 @supports (animation-timeline: view()) {
-  .sk-letters > span {
-    animation:
-      sk-letter-in cubic-bezier(0.22, 1, 0.36, 1) both,
-      sk-pulse 7s ease-in-out calc(var(--i, 0) * 0.17s) infinite;
-    animation-timeline: --sk, auto;
-    animation-range:
-      entry calc(35% + var(--i, 0) * 3%) entry calc(75% + var(--i, 0) * 3%),
-      normal;
-  }
-  .sk-rule {
-    animation: sk-draw cubic-bezier(0.22, 1, 0.36, 1) both;
-    animation-timeline: --sk;
-    animation-range: entry 55% entry 100%;
-  }
   /* Blagi paralaks: panorama se pomjera sporije od stranice. */
   .sk-sky .sk-img {
     animation: sk-parallax linear both;
@@ -635,6 +703,8 @@
     animation: none !important;
   }
   .sk-sky .sk-img,
+  .sk-reflect,
+  .sk-stage::after,
   .sk-stage::before {
     animation: none !important;
     transform: none !important;

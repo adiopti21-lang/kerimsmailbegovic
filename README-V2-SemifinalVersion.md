@@ -24,8 +24,9 @@ Ovaj dokument ima dva dijela: prvi je tehnički, drugi je za čitaoca koji nije 
 - Sekcija Stats je sada silueta Sarajeva sa refleksijom, sjajem i redom slova "SARAJEVO". Četiri brojčane kartice su uklonjene.
 - Animacija je čisto CSS (`.sk-*` klase).
 - **Ispravljeno (naknadno):** `SkyStill` je sada uvezen i renderovan u `Stats.tsx`. Dok se skrola, refleksija je prigušena a sjaj jači; kad skrol stane (`scrollend`), refleksija se smiri i postane jasnija.
-- **Boja:** Sarajevo više nije plavo. Slika se u CSS-u prevodi u bakarne tonove (tokeni `--sk-tone`, `--sk-ink`, `--sk-line`...), po jedan skup za svijetlu i tamnu temu. Natpis "SARAJEVO" je također bakar.
-- **Dodatna animacija (blaga):** topli sjaj iza panorame koji sporo "diše" (14 s) i blagi paralaks panorame pri skrolu (±10 px). Sve se gasi pod `prefers-reduced-motion`.
+- **Boja:** plavo-siva, siva dominira. Slika se u CSS-u prevodi kroz filter (tokeni `--sk-tone`, `--sk-ink`, `--sk-line`...), po jedan skup za svijetlu i tamnu temu. Natpis "SARAJEVO" prati istu paletu.
+- **Ulazna animacija:** kreće tek kad je ~35% sekcije u ekranu (IntersectionObserver u `SkyStill`, atributi `data-armed` / `data-inview`), jednom. Redoslijed (~2.4 s): horizont se crta od sredine → grad izranja iz horizonta (clip + blur) → odraz se razlije po vodi → linije se crtaju → slova jedno po jedno → prvi prolaz sjaja. Poslije toga tihe petlje (sjaj, disanje, val kroz slova) i blagi paralaks (±10 px).
+- **Bez JS-a** scena je odmah vidljiva (nema `data-armed`). Pod `prefers-reduced-motion` sve je odmah vidljivo i mirno.
 
 ### 4. Chatbot (`components/ChatWidget.tsx`, `app/api/chat/route.ts`, `CHATBOT.md`)
 - "Pitajte Kerima" je sada samo brzi kanal. Link "Otvorite formular" zatvara chat i otvara formu.
@@ -79,7 +80,7 @@ Sve su samostalne Playwright skripte. Trebaju pokrenut dev server na `:3002` i i
 
 - **Forma za inicijative je kao šalter u pošti.** Umjesto da građani pišu pismo na slobodnom papiru, popune pripremljeni obrazac sa pitanjima redom. Svaki obrazac dobije broj predmeta, kao kad predajete zahtjev i dobijete štambilj i protokol.
 - **Stranica "hvala" je potvrda o prijemu.** Kad predate obrazac, dobijete papir sa brojem predmeta i uputom gdje da donesete dodatne dokumente. Kao šalterska potvrda koju čuvate.
-- **Sarajevo silueta je zamjena za tablicu sa brojkama.** Umjesto četiri kartice sa statistikom, sada je tu panorama grada u toplim bakarnim tonovima koja se lagano "odrazi" u vodi, kao kad pogledate zgrade u rijeci. Dok skrolujete, voda je malo nemirna, a kad stanete, smiri se i odraz postane jasniji, kao površina jezera kad prestane vjetar. Iza grada se sporo "diše" topli sjaj, kao svjetlo zalaska sunca. Brojke su skinute jer su nosile informacije koje nisu uvijek bile aktuelne.
+- **Sarajevo silueta je zamjena za tablicu sa brojkama.** Umjesto četiri kartice sa statistikom, sada je tu panorama grada u plavo-sivim tonovima, kao grad u jutarnjoj magli, koja se lagano "odrazi" u vodi. Scena čeka dok do nje ne dođete, kao zavjesa u pozorištu koja se diže tek kad sjednete: prvo se pojavi linija horizonta, iz nje izranja grad, odraz se razlije po vodi, a natpis "SARAJEVO" se slaže slovo po slovo. Dok skrolujete, voda je malo nemirna, a kad stanete, smiri se, kao površina jezera kad prestane vjetar. Brojke su skinute jer su nosile informacije koje nisu uvijek bile aktuelne.
 - **Chat je brzi šalter za pitanja, a formalni predlozi idu u pisarnicu.** Ako pitate nešto kratko, odgovara chat. Ako želite da podnesete formalni prijedlog, chat vas uputi na formular, kao kad vas službenik na informacijama uputi na pravi šalter.
 - **Ograničenja (5 poruka u minuti, 10 u danu) su kao red na šalteru.** Sprječavaju da jedna osoba zauzme sve mjesto ili pošalje stotinu poruka odjednom.
 - **Dokumenti u `public/` su police sa javnim spisima.** Registar inicijativa je dostupan svima koji ga traže, a jedan dokument je i dalje na polici bez oznake, što treba riješiti.
