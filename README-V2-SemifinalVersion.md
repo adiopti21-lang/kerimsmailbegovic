@@ -22,8 +22,10 @@ Ovaj dokument ima dva dijela: prvi je tehnički, drugi je za čitaoca koji nije 
 
 ### 3. Sarajevo skyline — sekcija Stats (`components/SkyStill.tsx`, `components/Stats.tsx`, `app/globals.css`)
 - Sekcija Stats je sada silueta Sarajeva sa refleksijom, sjajem i redom slova "SARAJEVO". Četiri brojčane kartice su uklonjene.
-- Animacija je čisto CSS (`.sk-*` klase, +275 linija).
-- **Poznat problem:** `SkyStill` se nigdje ne uvozi i ne renderuje, pa logika `data-moving` ne radi. Ponašanje "smiri se kad scroll stane" trenutno ne postoji.
+- Animacija je čisto CSS (`.sk-*` klase).
+- **Ispravljeno (naknadno):** `SkyStill` je sada uvezen i renderovan u `Stats.tsx`. Dok se skrola, refleksija je prigušena a sjaj jači; kad skrol stane (`scrollend`), refleksija se smiri i postane jasnija.
+- **Boja:** Sarajevo više nije plavo. Slika se u CSS-u prevodi u bakarne tonove (tokeni `--sk-tone`, `--sk-ink`, `--sk-line`...), po jedan skup za svijetlu i tamnu temu. Natpis "SARAJEVO" je također bakar.
+- **Dodatna animacija (blaga):** topli sjaj iza panorame koji sporo "diše" (14 s) i blagi paralaks panorame pri skrolu (±10 px). Sve se gasi pod `prefers-reduced-motion`.
 
 ### 4. Chatbot (`components/ChatWidget.tsx`, `app/api/chat/route.ts`, `CHATBOT.md`)
 - "Pitajte Kerima" je sada samo brzi kanal. Link "Otvorite formular" zatvara chat i otvara formu.
@@ -61,10 +63,10 @@ Sve su samostalne Playwright skripte. Trebaju pokrenut dev server na `:3002` i i
 |---|---|---|
 | Web3Forms ključ je placeholder `OVDJE_CE_KORISNIK_UBACITI_KLJUC` | `InicijativaForm.tsx` | Forma trenutno uvijek javlja grešku "nije konfigurisano" |
 | GDPR checkbox se ne šalje; e-mail hardkodira "GDPR saglasnost: Da" | `InicijativaForm.tsx` | Saglasnost se provjerava samo HTML `required` atributom |
-| `SkyStill` nije renderovan | `components/Stats.tsx` | Animacija "smiri se" ne radi |
-| Tekst "ispred političke stranke Narod i Pravda" ostao u biografiji | `content/site.ts` | Stranka je uklonjena drugdje, treba uskladiti |
+| ~~`SkyStill` nije renderovan~~ | `components/Stats.tsx` | **Riješeno** — renderovan, provjereno (`data-moving` se pali i gasi) |
+| Tekst "izabran ispred političke stranke Narod i Pravda" u biografiji | `content/site.ts` | **Namjerno ostaje** — odnosi se na izbor na poziciju, uklonjene su samo oznake |
 | Viseći separatori u `introCaption` i `introTiers` (" · · ·") | `content/site.ts` | Provjeriti izgled |
-| Intro se sada vjerovatno pokazuje na svakoj posjeti (uklonjen `sessionStorage` ključ) | intro | Potvrditi da je namjerno |
+| Intro se pokazuje na svakoj posjeti | intro | **Namjerno** (potvrdio vlasnik) |
 | `Podnesene Inicijative.docx` javno dostupan, nigdje nije linkovan | `public/` | Linkovati ili obrisati |
 | Hardkodirane lokalne putanje i `localhost:3002` u skriptama | `scripts/` | Samo za lokalnu upotrebu |
 | GDPR tekst je NACRT, 12-mjesečni rok čuvanja čeka odobrenje | `content/site.ts` | Čeka Kerimovo odobrenje |
@@ -77,13 +79,13 @@ Sve su samostalne Playwright skripte. Trebaju pokrenut dev server na `:3002` i i
 
 - **Forma za inicijative je kao šalter u pošti.** Umjesto da građani pišu pismo na slobodnom papiru, popune pripremljeni obrazac sa pitanjima redom. Svaki obrazac dobije broj predmeta, kao kad predajete zahtjev i dobijete štambilj i protokol.
 - **Stranica "hvala" je potvrda o prijemu.** Kad predate obrazac, dobijete papir sa brojem predmeta i uputom gdje da donesete dodatne dokumente. Kao šalterska potvrda koju čuvate.
-- **Sarajevo siluета je zamjena za tablicu sa brojkama.** Umjesto četiri kartice sa statistikom, sada je tu panorama grada koja se lagano "odrazi" u vodi, kao kad pogledate zgrade u rijeci. Brojke su skinute jer su nosile informacije koje nisu uvijek bile aktuelne.
+- **Sarajevo silueta je zamjena za tablicu sa brojkama.** Umjesto četiri kartice sa statistikom, sada je tu panorama grada u toplim bakarnim tonovima koja se lagano "odrazi" u vodi, kao kad pogledate zgrade u rijeci. Dok skrolujete, voda je malo nemirna, a kad stanete, smiri se i odraz postane jasniji, kao površina jezera kad prestane vjetar. Iza grada se sporo "diše" topli sjaj, kao svjetlo zalaska sunca. Brojke su skinute jer su nosile informacije koje nisu uvijek bile aktuelne.
 - **Chat je brzi šalter za pitanja, a formalni predlozi idu u pisarnicu.** Ako pitate nešto kratko, odgovara chat. Ako želite da podnesete formalni prijedlog, chat vas uputi na formular, kao kad vas službenik na informacijama uputi na pravi šalter.
 - **Ograničenja (5 poruka u minuti, 10 u danu) su kao red na šalteru.** Sprječavaju da jedna osoba zauzme sve mjesto ili pošalje stotinu poruka odjednom.
 - **Dokumenti u `public/` su police sa javnim spisima.** Registar inicijativa je dostupan svima koji ga traže, a jedan dokument je i dalje na polici bez oznake, što treba riješiti.
 - **Skripte u `scripts/` su kontrolne liste za inspekciju.** Prije nego što se nešto predstavi javnosti, neko ih pokrene da provjeri da li svaka prostorija stoji, da li su vrata na mjestu i da li šalter radi.
 
-**Šta još nedostaje prije predstavljanja:** ključ za formu (bez njega šalter ne prima ništa), potvrda Kerima za GDPR tekst, popravka sekcije sa sjajem koja trenutno nije uključena, i čišćenje nekoliko ostataka iz stare verzije.
+**Šta još nedostaje prije predstavljanja:** ključ za formu (bez njega šalter ne prima ništa), potvrda Kerima za GDPR tekst, i čišćenje nekoliko ostataka iz stare verzije.
 
 ---
 

@@ -1,12 +1,14 @@
 import type { CSSProperties } from "react";
 import Image from "next/image";
+import SkyStill from "./SkyStill";
 
 /* STAT — panorama Sarajeva (bila: četiri kartice sa brojevima).
    Panorama je prozirni isječak ilustracije (bez bijele pozadine, boje i
    raspored nepromijenjeni). Refleksija je ISTA slika okrenuta u CSS-u —
    natpis se ne zrcali jer je poseban, živ tekst (slova su zasebni spanovi).
-   Teme: u tamnoj temi slika dobija CSS filter (invert + hue-rotate), pa
-   bliži planovi postaju svijetli a daleki tamni — sve se slaže sa podlogom.
+   Boja: slika se u CSS-u prevodi u bakarne tonove (paleta sajta, bez plave).
+   Teme: u tamnoj temi se tonovi obrnu, pa bliži planovi postaju svijetli a
+   daleki tamni — sve se slaže sa podlogom.
    Izgled, tema i pokret žive u globals.css pod `.sk-*`. */
 
 const SKY = "/images/sarajevo-skyline-cutout.webp";
@@ -19,6 +21,7 @@ export default function Stats() {
     <section className="bg-surface py-16 md:py-24">
       <div className="shell">
         <div className="sk-stage">
+          <SkyStill />
           <div
             className="sk-sky"
             role="img"

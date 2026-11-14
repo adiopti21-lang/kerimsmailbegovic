@@ -344,17 +344,22 @@
    ============================================================ */
 
 :root {
-  --sk-ink: #14336b;
-  --sk-pulse: #6f9aff;
-  --sk-line: #4f79aa;
-  --sk-sig: #6f9aff;
+  --sk-ink: #8a4a22;
+  --sk-pulse: #d98a52;
+  --sk-line: #b8744a;
+  --sk-sig: #e0a071;
+  --sk-tone: grayscale(1) sepia(0.85) saturate(1.7) hue-rotate(-10deg);
+  --sk-glow: rgba(200, 127, 74, 0.2);
 }
 
 [data-theme="dark"] {
-  --sk-ink: #c4d6f2;
-  --sk-pulse: #ffffff;
-  --sk-line: #6f8fc4;
-  --sk-sig: #9db9ff;
+  --sk-ink: #e0a071;
+  --sk-pulse: #fff0e0;
+  --sk-line: #a8704a;
+  --sk-sig: #f0c9a3;
+  --sk-tone: grayscale(1) invert(1) sepia(0.8) saturate(1.2) hue-rotate(-14deg)
+    brightness(0.82);
+  --sk-glow: rgba(224, 160, 113, 0.16);
 }
 
 .sk-stage {
@@ -369,10 +374,47 @@
   display: block;
   width: 100%;
   height: auto;
+  filter: var(--sk-tone);
 }
 
-[data-theme="dark"] .sk-img {
-  filter: invert(1) hue-rotate(180deg);
+/* Topli sjaj iza panorame: diše vrlo sporo i blago. */
+.sk-stage::before {
+  content: "";
+  position: absolute;
+  inset: 8% 10% 22%;
+  background: radial-gradient(ellipse at 50% 70%, var(--sk-glow), transparent 70%);
+  opacity: 0.6;
+  animation: sk-breathe 14s ease-in-out infinite alternate;
+  pointer-events: none;
+}
+
+@keyframes sk-breathe {
+  from {
+    opacity: 0.35;
+    transform: scale(0.96);
+  }
+  to {
+    opacity: 0.9;
+    transform: scale(1.04);
+  }
+}
+
+/* SkyStill: dok se skrola refleksija je "uznemirena" (prigušena, sjaj se
+   pojačava); kad skrol stane, smiri se i postane jasnija. */
+.sk-reflect {
+  transition: opacity 0.9s var(--ease-out-quint);
+}
+.sk-reflect::after {
+  transition: opacity 0.9s var(--ease-out-quint);
+}
+.sk-stage[data-moving] .sk-reflect {
+  opacity: 0.32;
+}
+.sk-stage[data-moving] .sk-reflect::after {
+  opacity: 0.55;
+}
+.sk-stage:not([data-moving]) .sk-reflect {
+  opacity: 0.55;
 }
 
 @keyframes sk-grow {
@@ -556,6 +598,21 @@
     animation-timeline: --sk;
     animation-range: entry 55% entry 100%;
   }
+  /* Blagi paralaks: panorama se pomjera sporije od stranice. */
+  .sk-sky .sk-img {
+    animation: sk-parallax linear both;
+    animation-timeline: --sk;
+    animation-range: cover 0% cover 100%;
+  }
+}
+
+@keyframes sk-parallax {
+  from {
+    transform: translateY(10px);
+  }
+  to {
+    transform: translateY(-10px);
+  }
 }
 
 /* Scroll-driven animacije NE slušaju globalno pravilo ispod (trajanje im
@@ -576,6 +633,11 @@
   }
   .sk-reflect-drift {
     animation: none !important;
+  }
+  .sk-sky .sk-img,
+  .sk-stage::before {
+    animation: none !important;
+    transform: none !important;
   }
   .sk-reflect::after {
     display: none;
