@@ -1,0 +1,92 @@
+# V2-SemifinalVersion — pregled promjena
+
+Branch: `Motion-Chat-Forma-V2-SemifinalVersion`
+Baza: `b0b6854` ("V1: Apple-style motion system"), 32 fajla, +1401 / −381 linija.
+
+Ovaj dokument ima dva dijela: prvi je tehnički, drugi je za čitaoca koji nije tehnički.
+
+---
+
+## Dio 1 — Tehnički pregled
+
+### 1. Forma za inicijative (`components/InicijativaForm.tsx`)
+- Dugme "Predložite inicijativu" u sekciji Kontakt otvara formu: vrsta podnosioca, kontakt, adresa, kategorija, lokacija, problem, prijedlog, opcionalno obrazloženje, GDPR saglasnost.
+- Nema API rute. Forma šalje podatke direktno iz browsera na `api.web3forms.com`.
+- Polja se slažu u fiksnom redoslijedu (taj redoslijed je ujedno i šablon e-maila). Referentni broj `INI-YYMMDD-XXXX` generiše se preko `crypto.getRandomValues`.
+- Uspjeh vodi na `/hvala?ref=...`. Honeypot polje `botcheck` je vizuelno sakriveno.
+- Prilozi su isključeni flagom `ATTACHMENTS_ENABLED = false`.
+
+### 2. Stranica `/hvala` (`app/hvala/page.tsx`)
+- Potvrda sa referentnim brojem, `mailto` link za slanje priloga (broj ide u naslov) i povratak na početnu.
+- Ref iz query stringa se validira regexom `^INI-\d{6}-[A-Z2-9]{4}$` prije prikaza.
+
+### 3. Sarajevo skyline — sekcija Stats (`components/SkyStill.tsx`, `components/Stats.tsx`, `app/globals.css`)
+- Sekcija Stats je sada silueta Sarajeva sa refleksijom, sjajem i redom slova "SARAJEVO". Četiri brojčane kartice su uklonjene.
+- Animacija je čisto CSS (`.sk-*` klase, +275 linija).
+- **Poznat problem:** `SkyStill` se nigdje ne uvozi i ne renderuje, pa logika `data-moving` ne radi. Ponašanje "smiri se kad scroll stane" trenutno ne postoji.
+
+### 4. Chatbot (`components/ChatWidget.tsx`, `app/api/chat/route.ts`, `CHATBOT.md`)
+- "Pitajte Kerima" je sada samo brzi kanal. Link "Otvorite formular" zatvara chat i otvara formu.
+- Uklonjeni su mod `initiative`, ograničenje 1 poruka mjesečno, i minimum od 40 znakova.
+- Ostaju limiti: 5 poruka u minuti i 10 u 24 sata.
+- ChatWidget šalje događaj `open-initiative-form`, koji Contact.tsx sluša.
+- Rate limiting je u memoriji (već navedeno u dokumentaciji).
+
+### 5. Sadržaj (`content/site.ts`)
+- Uklonjeno: reference na političku stranku, Kanton amblem, četiri statistike, blok `chatbot.initiative`.
+- Dodato: `initiativeForm` (kategorije, tekst saglasnosti, GDPR obavijest označena kao NACRT), `biography.academicLinks`, `contact.chatNote`.
+- Link na registar sada pokazuje na `/spisak-inicijativa.pdf`.
+
+### 6. Javni dokumenti (`public/`)
+- `spisak-inicijativa.pdf` (142 KB): registar inicijativa, linkovan iz `registerUrl`.
+- `Podnesene Inicijative.docx` (24 KB): nigdje nije referenciran, ali je javno dostupan na `/Podnesene%20Inicijative.docx`.
+- `images/wmremove-transformed.webp`: nigdje nije referenciran, vjerovatno ostatak.
+
+### 7. Skripte (`scripts/`)
+Sve su samostalne Playwright skripte. Trebaju pokrenut dev server na `:3002` i imaju hardkodiranu putanju do Chrome-a.
+- `diag-glint.mjs`, `diag-glint-pixels.mjs`, `shot-sky-glint.mjs`: dijagnostika i snimci sjaja na skyline-u.
+- `diag-scrollend.mjs`, `verify-sky-still.mjs`: provjera `data-moving` i `scrollend` (zavise od nerenderovane `SkyStill` komponente).
+- `shot-form.mjs`: end-to-end provjera forme (validacija, poruka o nekonfigurisanom ključu, chat link, `/hvala` sa dobrim i lošim refom).
+- `test-limits.mjs`: šalje prave zahtjeve na `/api/chat` i provjerava limite.
+
+### 8. `CLAUDE.md`
+- Ažurirana tabela sekcija (STAT je skyline, dodani INI.FORM i HVALA, ANIM.SKY, ANIM.MASK označen kao neaktivan).
+- Lista poznatih problema za INI.FORM.
+
+---
+
+## Poznati problemi i otvorena pitanja
+
+| Stavka | Gdje | Status |
+|---|---|---|
+| Web3Forms ključ je placeholder `OVDJE_CE_KORISNIK_UBACITI_KLJUC` | `InicijativaForm.tsx` | Forma trenutno uvijek javlja grešku "nije konfigurisano" |
+| GDPR checkbox se ne šalje; e-mail hardkodira "GDPR saglasnost: Da" | `InicijativaForm.tsx` | Saglasnost se provjerava samo HTML `required` atributom |
+| `SkyStill` nije renderovan | `components/Stats.tsx` | Animacija "smiri se" ne radi |
+| Tekst "ispred političke stranke Narod i Pravda" ostao u biografiji | `content/site.ts` | Stranka je uklonjena drugdje, treba uskladiti |
+| Viseći separatori u `introCaption` i `introTiers` (" · · ·") | `content/site.ts` | Provjeriti izgled |
+| Intro se sada vjerovatno pokazuje na svakoj posjeti (uklonjen `sessionStorage` ključ) | intro | Potvrditi da je namjerno |
+| `Podnesene Inicijative.docx` javno dostupan, nigdje nije linkovan | `public/` | Linkovati ili obrisati |
+| Hardkodirane lokalne putanje i `localhost:3002` u skriptama | `scripts/` | Samo za lokalnu upotrebu |
+| GDPR tekst je NACRT, 12-mjesečni rok čuvanja čeka odobrenje | `content/site.ts` | Čeka Kerimovo odobrenje |
+
+---
+
+## Dio 2 — Za nekoga ko nije tehnički
+
+**Zamislite web stranicu kao kuću koju renoviramo.** Ova verzija je treća etapa: prva je bila osnovna gradnja, druga je dodala "pokretljivost" (elementi se lijepo pomjeraju kad skrolujete, kao kad vrata glatko klize), a ova donosi nove prostorije i novi namještaj.
+
+- **Forma za inicijative je kao šalter u pošti.** Umjesto da građani pišu pismo na slobodnom papiru, popune pripremljeni obrazac sa pitanjima redom. Svaki obrazac dobije broj predmeta, kao kad predajete zahtjev i dobijete štambilj i protokol.
+- **Stranica "hvala" je potvrda o prijemu.** Kad predate obrazac, dobijete papir sa brojem predmeta i uputom gdje da donesete dodatne dokumente. Kao šalterska potvrda koju čuvate.
+- **Sarajevo siluета je zamjena za tablicu sa brojkama.** Umjesto četiri kartice sa statistikom, sada je tu panorama grada koja se lagano "odrazi" u vodi, kao kad pogledate zgrade u rijeci. Brojke su skinute jer su nosile informacije koje nisu uvijek bile aktuelne.
+- **Chat je brzi šalter za pitanja, a formalni predlozi idu u pisarnicu.** Ako pitate nešto kratko, odgovara chat. Ako želite da podnesete formalni prijedlog, chat vas uputi na formular, kao kad vas službenik na informacijama uputi na pravi šalter.
+- **Ograničenja (5 poruka u minuti, 10 u danu) su kao red na šalteru.** Sprječavaju da jedna osoba zauzme sve mjesto ili pošalje stotinu poruka odjednom.
+- **Dokumenti u `public/` su police sa javnim spisima.** Registar inicijativa je dostupan svima koji ga traže, a jedan dokument je i dalje na polici bez oznake, što treba riješiti.
+- **Skripte u `scripts/` su kontrolne liste za inspekciju.** Prije nego što se nešto predstavi javnosti, neko ih pokrene da provjeri da li svaka prostorija stoji, da li su vrata na mjestu i da li šalter radi.
+
+**Šta još nedostaje prije predstavljanja:** ključ za formu (bez njega šalter ne prima ništa), potvrda Kerima za GDPR tekst, popravka sekcije sa sjajem koja trenutno nije uključena, i čišćenje nekoliko ostataka iz stare verzije.
+
+---
+
+## Git napomena
+- `b0b6854` (ranije na branchu `V1`) je predak ovog brancha. Ništa nije izgubljeno.
+- Branch `V1` još postoji na GitHubu i lokalno, i nije obrisan.
