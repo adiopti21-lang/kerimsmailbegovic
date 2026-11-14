@@ -11,7 +11,6 @@
 
 import { useEffect, useState } from "react";
 import dynamic from "next/dynamic";
-import { INTRO_SESSION_KEY } from "./IntroExperience";
 
 const IntroExperience = dynamic(() => import("./IntroExperience"), { ssr: false });
 
@@ -22,8 +21,7 @@ export const introInitScript = `
   try {
     var p = new URLSearchParams(location.search).get('intro');
     var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    var seen = sessionStorage.getItem('${INTRO_SESSION_KEY}') === '1';
-    var play = p === '1' ? true : (p === '0' || reduce || seen) ? false : true;
+    var play = p === '0' || (p !== '1' && reduce) ? false : true;
     if (!play) return;
     document.documentElement.setAttribute('data-intro','1');
     var d = document.createElement('div');
@@ -40,8 +38,7 @@ function shouldPlay() {
     const p = new URLSearchParams(location.search).get("intro");
     if (p === "1") return true;
     if (p === "0") return false;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return false;
-    return sessionStorage.getItem(INTRO_SESSION_KEY) !== "1";
+    return !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   } catch {
     return false;
   }

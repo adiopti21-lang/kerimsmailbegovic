@@ -64,13 +64,15 @@ redoslijed — X za zatvaranje mora ostati iznad menija, meni iznad chata.
 | šifra | sekcija | `id=` | fajl |
 |---|---|---|---|
 | `MARQ` | pokretna traka | — | [Marquee.tsx](components/Marquee.tsx) |
-| `STAT` | četiri broja | — | [Stats.tsx](components/Stats.tsx) |
+| `STAT` | digitalna silueta Sarajeva + refleksija (četiri broja uklonjena; `stats` u site.ts ostaje, nigdje se ne prikazuje) | — | [Stats.tsx](components/Stats.tsx) · `.sk-*` u `globals.css` |
 | `BIO` | Biografija | `#biografija` | [Biography.tsx](components/Biography.tsx) |
 | `PRI` | Prioriteti | `#prioriteti` | [Priorities.tsx](components/Priorities.tsx) |
 | `INI` | Inicijative | `#inicijative` | [Initiatives.tsx](components/Initiatives.tsx) |
 | `SRC` | Zvanični izvori | `#izvori` | [OfficialSources.tsx](components/OfficialSources.tsx) |
 | `CTA` | Predložite inicijativu | `#kontakt` | [Contact.tsx](components/Contact.tsx) |
 | `CTA.JRN` | animacija "Put inicijative" | `[data-journey]` | [InitiativeJourney.tsx](components/InitiativeJourney.tsx) |
+| `INI.FORM` | formular za vijećničku inicijativu — **formalni put**; **jedino dugme je `CTA` u Kontaktu** (u `INI` nema dugmeta, namjerno), forma se otvara ispod; otvara je i link u chatu; svaka prijava dobija referentni broj `INI-YYMMDD-XXXX` (prilozi idu zasebnim e-mailom s tim brojem); šalje preko Web3Forms | `#inicijativa-forma` | [InicijativaForm.tsx](components/InicijativaForm.tsx) · `Contact.tsx` |
+| `HVALA` | stranica poslije slanja | `/hvala` | [app/hvala/page.tsx](app/hvala/page.tsx) |
 
 **`CTA.JRN` — kako se kreće.** Naizmjenično: napuni stanicu → putuj do sljedeće
 → napuni nju. Linija je isječena na segmente koji **počinju na rubu jednog
@@ -158,7 +160,8 @@ Sve poštuju `prefers-reduced-motion`.
 | `ANIM.HEAD` | riječi naslova se dižu | `Hero.tsx` — `duration: 1.15` |
 | `ANIM.REVEAL` | pojavljivanje sekcija pri skrolu | [Reveal.tsx](components/Reveal.tsx) — **tierovi**, vidi dolje |
 | `ANIM.RULE2` | hairline sekcije se **crta** umjesto da se pojavi | [RuleTick.tsx](components/RuleTick.tsx) |
-| `ANIM.MASK` | brojevi u `STAT` izlaze ispod svoje ivice | [MaskReveal.tsx](components/MaskReveal.tsx) |
+| `ANIM.MASK` | **trenutno nigdje ne koristi** (bili brojevi u `STAT`) | [MaskReveal.tsx](components/MaskReveal.tsx) |
+| `ANIM.SKY` | `STAT` silueta: zgrade "izrastu" scroll-driven (`animation-timeline`, samo gdje je podržano; reduced-motion ga gasi izričito jer scroll animacije ne slušaju globalno 0.001ms), prozori trepere, refleksija lebdi 56 s | `globals.css` `.sk-*` |
 | `ANIM.DIM` | `BIO` uzmiče dok `PRI` ulazi | [SectionDim.tsx](components/SectionDim.tsx) |
 | `ANIM.SWEEP` | tema se briše u krugu iz sklopke | `ThemeToggle.tsx` + `globals.css` `.theme-sweep` |
 | `ANIM.SHEET` | chat kao bottom sheet na telefonu | `ChatWidget.tsx` |
@@ -263,7 +266,7 @@ light-on-light i panel se gubio.
 | `TXT` | **sav tekst stranice** | [content/site.ts](content/site.ts) |
 | `EMB` | zvanični linkovi tri tijela (NiP, Kanton, Općina) | `emblems` u site.ts — Kanton ide na `vlada.ks.gov.ba` jer goli `ks.gov.ba` vraća 400 skriptama |
 | `THEME` | boje, tipografija, tokeni | [globals.css](app/globals.css) |
-| `CHAT` | widget "Pitajte Kerima" | [ChatWidget.tsx](components/ChatWidget.tsx) |
+| `CHAT` | widget "Pitajte Kerima" — **brzi put** (jedan mod; formalna inicijativa ide kroz `INI.FORM`) | [ChatWidget.tsx](components/ChatWidget.tsx) |
 | `API` | primanje poruka + rate limiti | [api/chat/route.ts](app/api/chat/route.ts) |
 
 **Pravilo za sadržaj:** sve vidljivo kao tekst živi u `content/site.ts`. Ništa
@@ -391,4 +394,5 @@ introu, navedi fazu (`INTRO.CHARGE`) — idem `grep`-om na taj blok, ne čitam f
 - `CHAT` nema Slack/Telegram relay
 - Rate limiti su u memoriji; na Vercel serverless treba Redis
 - `initiatives.items` je prazan
+- **`INI.FORM`:** `WEB3FORMS_ACCESS_KEY` u `InicijativaForm.tsx` je još placeholder (forma javlja grešku dok se ne zalijepi ključ iz web3forms.com, registrovan na Kerimov e-mail). Prilozi su isključeni (`ATTACHMENTS_ENABLED = false`) jer su Web3Forms **Pro** funkcija. Tekst o obradi podataka (`initiativeForm.privacyNotice`) i rok čuvanja od 12 mjeseci su **nacrt** — traže Kerimovo odobrenje. Kategorije su predložene, ne preuzete iz zvanične liste (Općina je ne objavljuje). Web3Forms besplatni plan nema vlastiti HTML šablon: "šablon" e-maila je fiksni redoslijed polja s bosanskim nazivima.
 - Prava na `HERO.BG` fotografiju i na upotrebu grbova nisu potvrđena

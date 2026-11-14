@@ -33,7 +33,6 @@ export default function Footer() {
             <p className="mt-3 max-w-[34ch] text-[15px] leading-relaxed text-white/60">
               {profile.role}, Općina {profile.municipality}.
             </p>
-            <p className="font-eyebrow mt-5 text-copper">{profile.party}</p>
           </div>
 
           <nav aria-label="Podnožje">

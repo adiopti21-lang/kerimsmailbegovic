@@ -157,7 +157,7 @@ export default function Header() {
                a solid surface; the offset then just looks like the nav
                sitting low. So it is dropped to true centre the moment the
                bar switches. */
-            className={`pointer-events-none absolute left-1/2 top-1/2 hidden -translate-x-1/2 -translate-y-1/2 items-center gap-8 border px-5 py-[7px] transition-[colors,margin] duration-300 lg:flex xl:gap-9 ${
+            className={`pointer-events-none absolute left-1/2 top-1/2 hidden -translate-x-1/2 -translate-y-1/2 items-center gap-8 border px-5 py-[6px] transition-[colors,margin] duration-300 lg:flex xl:gap-9 ${
               scrolled ? "lg:mt-0" : "lg:mt-[10px]"
             } ${
               onDark
@@ -217,48 +217,6 @@ export default function Header() {
                 and beneath; the emblems fill that and each one is a link to
                 the body it represents. */}
             <div className="shell flex h-full flex-col justify-center gap-9 pt-[72px]">
-              {/* Above: Narod i Pravda — the party's OWN logo, fetched from
-                  narodipravda.ba (LOGONOVNIP.svg), with its navy recoloured
-                  white for this dark surface (nip-logo-dark.svg; the gold is
-                  theirs untouched). Animated modestly: it settles in with a
-                  slow rise, then a faint light sweep passes across it on a
-                  long loop — a mark should move like a mark, not a toy. */}
-              <motion.a
-                href={emblems.party.href}
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label={`${emblems.party.label} — zvanična stranica`}
-                onClick={() => setOpen(false)}
-                className="group relative mx-auto block w-[min(62vw,250px)] overflow-hidden"
-                initial={reduce ? false : { opacity: 0, y: -14, scale: 0.96 }}
-                animate={{ opacity: 1, y: 0, scale: 1 }}
-                transition={{ delay: 0.05, duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
-              >
-                <Image
-                  src="/images/nip-logo-dark.svg"
-                  alt={emblems.party.label}
-                  width={585}
-                  height={167}
-                  priority
-                  className="h-auto w-full transition-transform duration-500 group-hover:scale-[1.03]"
-                />
-                {/* Light sweep. */}
-                {!reduce && (
-                  <motion.span
-                    aria-hidden="true"
-                    className="pointer-events-none absolute inset-y-0 w-1/3"
-                    style={{
-                      background:
-                        "linear-gradient(100deg, transparent 0%, rgba(255,255,255,0.28) 50%, transparent 100%)",
-                      mixBlendMode: "screen",
-                    }}
-                    initial={{ x: "-140%" }}
-                    animate={{ x: ["-140%", "420%"] }}
-                    transition={{ duration: 2.2, repeat: Infinity, repeatDelay: 5.5, ease: "easeInOut" }}
-                  />
-                )}
-              </motion.a>
-
               {/* Middle: the page links. Letter-by-letter rise, subtle —
                   "slightly animate", not a show. */}
               <nav className="flex flex-col gap-1">
@@ -310,7 +268,6 @@ export default function Header() {
                 transition={{ delay: 0.42, duration: 0.5 }}
               >
                 {[
-                  { ...emblems.kanton, src: "/images/grb-kanton-sarajevo-menu.png", alt: hero.grbKantonAlt, w: 1100, h: 1404 },
                   { ...emblems.opcina, src: hero.grb, alt: hero.grbAlt, w: 1057, h: 1400 },
                 ].map((e) => (
                   <a

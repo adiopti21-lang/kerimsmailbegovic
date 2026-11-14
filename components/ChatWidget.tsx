@@ -7,25 +7,24 @@ import { MessageSquare, X, Send, Check, AlertCircle } from "lucide-react";
 import { chatbot, profile } from "@/content/site";
 
 /* ============================================================================
-   PITAJTE KERIMA — the site's only channel for citizen questions.
+   PITAJTE KERIMA — the QUICK channel: a conversational message to Kerim.
+   The formal route (a vijećnička inicijativa) is the form in the Inicijative
+   section; the line under the greeting points there.
 
    Two-step by design: the question first, contact details second. Asking a
    stranger for their phone number before they have said anything is the
    fastest way to lose them.
 
-   Opens either from its own launcher or from anywhere via
-   window.dispatchEvent(new CustomEvent("open-chat")) — the Kontakt section
-   uses that so there is one inbox and one code path.
+   Opens from its own launcher or from anywhere via
+   window.dispatchEvent(new CustomEvent("open-chat")).
 
    Messages POST to /api/chat, which relays to Slack or Telegram.
    ========================================================================== */
 
 type Step = "question" | "details" | "sent" | "error";
-type Mode = "question" | "initiative";
 
 export default function ChatWidget() {
   const [open, setOpen] = useState(false);
-  const [mode, setMode] = useState<Mode>("question");
   const [step, setStep] = useState<Step>("question");
   const [question, setQuestion] = useState("");
   const [name, setName] = useState("");
@@ -144,9 +143,7 @@ export default function ChatWidget() {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") setOpen(false);
     };
-    const onOpen = (e: Event) => {
-      const next = (e as CustomEvent)?.detail?.mode;
-      setMode(next === "initiative" ? "initiative" : "question");
+    const onOpen = () => {
       setStep("question");
       setOpen(true);
     };
@@ -206,26 +203,21 @@ export default function ChatWidget() {
     };
   }, [open]);
 
-  /* One widget, two framings. An initiative needs a location to be
-     actionable, so that field is required in this mode only. */
-  const isInitiative = mode === "initiative";
-  const copy = isInitiative
-    ? {
-        title: chatbot.initiative.title,
-        greeting: chatbot.initiative.greeting,
-        placeholder: chatbot.initiative.placeholder,
-        sendLabel: chatbot.initiative.sendLabel,
-        success: chatbot.initiative.successMessage,
-        fieldLabel: "Vaš prijedlog",
-      }
-    : {
-        title: chatbot.title,
-        greeting: chatbot.greeting,
-        placeholder: chatbot.placeholder,
-        sendLabel: chatbot.sendLabel,
-        success: chatbot.successMessage,
-        fieldLabel: "Vaše pitanje",
-      };
+  const copy = {
+    title: chatbot.title,
+    greeting: chatbot.greeting,
+    placeholder: chatbot.placeholder,
+    sendLabel: chatbot.sendLabel,
+    success: chatbot.successMessage,
+    fieldLabel: "Vaše pitanje",
+  };
+
+  /* Hand over to the formal route: close the chat, then ask the form (in the
+     Kontakt section) to open and scroll into view. */
+  function openForm() {
+    setOpen(false);
+    window.dispatchEvent(new CustomEvent("open-initiative-form"));
+  }
 
   async function submit() {
     setBusy(true);
@@ -240,7 +232,7 @@ export default function ChatWidget() {
           neighbourhood,
           message: question,
           website,
-          origin: isInitiative ? "initiative" : "chat-widget",
+          origin: "chat-widget",
         }),
       });
       const data = await res.json().catch(() => ({}));
@@ -403,6 +395,16 @@ export default function ChatWidget() {
                     placeholder={copy.placeholder}
                     className="w-full resize-none border border-line bg-surface-alt px-4 py-3 text-[15px] text-body placeholder:text-muted focus:border-signal focus:outline-none"
                   />
+                  <p className="mt-4 text-[13px] leading-relaxed text-muted">
+                    {chatbot.formHint}{" "}
+                    <button
+                      type="button"
+                      onClick={openForm}
+                      className="link-underline font-semibold text-signal-ink"
+                    >
+                      {chatbot.formHintCta}
+                    </button>
+                  </p>
                 </>
               )}
 
@@ -429,7 +431,7 @@ export default function ChatWidget() {
                       label="Ulica ili mjesna zajednica"
                       value={neighbourhood}
                       onChange={setNeighbourhood}
-                      optional={!isInitiative}
+                      optional
                     />
                   </div>
 
@@ -465,9 +467,7 @@ export default function ChatWidget() {
                     onClick={reset}
                     className="link-underline mt-6 text-[14px] font-semibold text-signal"
                   >
-                    {isInitiative
-                      ? "Pošaljite još jedan prijedlog"
-                      : "Postavite još jedno pitanje"}
+                    Postavite još jedno pitanje
                   </button>
                 </div>
               )}
@@ -514,12 +514,7 @@ export default function ChatWidget() {
                     </button>
                     <button
                       type="button"
-                      disabled={
-                        busy ||
-                        !contact.trim() ||
-                        !name.trim() ||
-                        (isInitiative && !neighbourhood.trim())
-                      }
+                      disabled={busy || !contact.trim() || !name.trim()}
                       onClick={submit}
                       className="press inline-flex flex-1 items-center justify-center gap-2 bg-signal px-5 py-3.5 text-[15px] font-semibold text-white transition-colors duration-200 hover:bg-navy disabled:cursor-not-allowed disabled:bg-line disabled:text-body/45"
                     >

@@ -36,24 +36,18 @@ type Payload = {
 };
 
 /* ---------------------------------------------------------------------------
-   RATE LIMITING — three tiers.
+   RATE LIMITING — two tiers.
 
    A burst limit alone does not bound anything: 5/minute still permits 7200
-   messages a day. Since a human reads every one of these, the daily caps are
+   messages a day. Since a human reads every one of these, the daily cap is
    the limit that actually matters; the burst tier only stops a fast script.
 
      burst       5 / minute       blunt anti-script
      daily      10 / 24h          total messages from one address
-     initiative  1 / 30 days      proposals specifically
 
-   The two tiers answer different questions and so run on different clocks.
-   Chat is for day-to-day contact, so its ceiling is daily. An initiative is
-   a formal proposal that a councillor has to carry into a session — one per
-   person per month is the honest rate at which those can actually be filed,
-   and the scarcity is the point: it makes each proposal considered rather
-   than fired off. The cap is stated on the page (contact.limitNote) — a
-   limit a citizen only discovers by hitting it reads as a malfunction, not
-   a rule.
+   This endpoint is the QUICK channel (day-to-day questions). Formal
+   initiatives go through the form (components/InicijativaForm.tsx), which has
+   its own path and is not rate-limited here.
 
    In-memory, so it resets on redeploy. Acceptable at this size and honest
    about it; on a serverless host each instance keeps its own counters, which
@@ -63,38 +57,31 @@ type Payload = {
 
 const MINUTE = 60_000;
 const DAY = 24 * 60 * 60_000;
-const MONTH = 30 * DAY;
 
 const LIMITS = {
   burst: { windowMs: MINUTE, max: 5 },
   daily: { windowMs: DAY, max: 10 },
-  monthlyInitiative: { windowMs: MONTH, max: 1 },
 };
 
-type Bucket = { all: number[]; initiative: number[] };
+type Bucket = { all: number[] };
 const BUCKETS = new Map<string, Bucket>();
 
 /* Without pruning this Map is an unbounded memory leak — every address that
-   ever posted would be retained for the life of the process.
-   The two lists expire on their own windows: dropping initiative stamps at
-   24h would silently reset the monthly cap every day. */
+   ever posted would be retained for the life of the process. */
 function prune(now: number) {
   for (const [ip, b] of BUCKETS) {
     b.all = b.all.filter((t) => now - t < LIMITS.daily.windowMs);
-    b.initiative = b.initiative.filter(
-      (t) => now - t < LIMITS.monthlyInitiative.windowMs
-    );
-    if (!b.all.length && !b.initiative.length) BUCKETS.delete(ip);
+    if (!b.all.length) BUCKETS.delete(ip);
   }
 }
 
 type LimitVerdict = { ok: true } | { ok: false; error: string; retryAfter: number };
 
-function checkAndRecord(ip: string, isInitiative: boolean): LimitVerdict {
+function checkAndRecord(ip: string): LimitVerdict {
   const now = Date.now();
   prune(now);
 
-  const b = BUCKETS.get(ip) ?? { all: [], initiative: [] };
+  const b = BUCKETS.get(ip) ?? { all: [] };
 
   const inBurst = b.all.filter((t) => now - t < LIMITS.burst.windowMs);
   if (inBurst.length >= LIMITS.burst.max) {
@@ -114,24 +101,7 @@ function checkAndRecord(ip: string, isInitiative: boolean): LimitVerdict {
     };
   }
 
-  if (isInitiative && b.initiative.length >= LIMITS.monthlyInitiative.max) {
-    /* Tell them WHEN, not just "no" — a refusal with no date is a dead end. */
-    const oldest = Math.min(...b.initiative);
-    const freeAt = new Date(oldest + LIMITS.monthlyInitiative.windowMs);
-    const when = freeAt.toLocaleDateString("bs-BA", {
-      day: "numeric",
-      month: "long",
-      year: "numeric",
-    });
-    return {
-      ok: false,
-      error: `Već ste poslali prijedlog ovaj mjesec. Novi možete poslati od ${when}. Za druga pitanja koristite chat.`,
-      retryAfter: Math.max(60, Math.ceil((freeAt.getTime() - now) / 1000)),
-    };
-  }
-
   b.all.push(now);
-  if (isInitiative) b.initiative.push(now);
   BUCKETS.set(ip, b);
   return { ok: true };
 }
@@ -163,33 +133,14 @@ export async function POST(req: NextRequest) {
   const neighbourhood = clean(body.neighbourhood, 120);
   const message = clean(body.message, 4000);
   const origin = clean(body.origin, 40) || "chat";
-  const isInitiative = origin === "initiative";
 
   /* Validate before spending a rate-limit slot — a typo should not burn one
-     of the three daily proposals. */
+     of the daily messages. */
   if (message.length < 5) {
     return NextResponse.json({ error: "Poruka je prekratka." }, { status: 400 });
   }
 
-  if (isInitiative) {
-    if (message.length < 40) {
-      return NextResponse.json(
-        {
-          error:
-            "Prijedlog je prekratak. Opišite šta je problem, gdje je, i šta bi trebalo uraditi.",
-        },
-        { status: 400 }
-      );
-    }
-    if (!neighbourhood) {
-      return NextResponse.json(
-        { error: "Za prijedlog inicijative navedite ulicu ili mjesnu zajednicu." },
-        { status: 400 }
-      );
-    }
-  }
-
-  const verdict = checkAndRecord(ip, isInitiative);
+  const verdict = checkAndRecord(ip);
   if (!verdict.ok) {
     return NextResponse.json(
       { error: verdict.error },
@@ -205,7 +156,7 @@ export async function POST(req: NextRequest) {
     messageId,
     receivedAt: new Date().toISOString(),
     origin,
-    kind: isInitiative ? "PRIJEDLOG INICIJATIVE" : "Pitanje građanina",
+    kind: "Pitanje građanina",
     name: name || "(nije ostavljeno ime)",
     contact: contact || "(nije ostavljen kontakt)",
     neighbourhood: neighbourhood || "—",

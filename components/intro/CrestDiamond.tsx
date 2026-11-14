@@ -1,13 +1,8 @@
 "use client";
 
-/* The crest as a real solid, with a different coat of arms on each face.
-
-   Front: Općina Stari Grad. Back: Kanton Sarajevo. One object, one animation —
-   the reverse is simply what you see when it turns far enough.
-
-   Edges are modelled, not keyed: the earlier version was a PNG on a plane and
-   alphaTest cut its silhouette on a hard threshold, which is why it looked
-   ragged. An extruded solid has no alpha at the edge at all.
+/* The crest as a real solid with the same municipal coat of arms on both faces.
+   The reverse face is a mirrored copy so the object still reads as a real
+   three-dimensional shield while keeping the municipality as the sole mark.
 */
 
 import { useMemo, useRef } from "react";
@@ -148,9 +143,9 @@ export default function CrestDiamond({
   const cm = 37.8 / (canvas.height / viewport.height);
 
   const [front, back] = useLoader(THREE.TextureLoader, [
-    "/images/grb-stari-grad.png",
-    "/images/grb-kanton-sarajevo.png",
-  ]);
+  "/images/grb-stari-grad.png",
+  "/images/grb-stari-grad.png",
+]);
 
   useMemo(() => {
     for (const t of [front, back]) {

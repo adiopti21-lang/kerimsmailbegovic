@@ -20,8 +20,6 @@ export const profile = {
   role: "Dopredsjedavajući Općinskog vijeća",
   roleShort: "Dopredsjedavajući OV",
   municipality: "Stari Grad Sarajevo",
-  party: "Narod i Pravda",
-  partyShort: "NiP",
 
   slogan: "Vaš glas u Vijeću",
 
@@ -46,11 +44,11 @@ export const hero = {
   eyebrow: "Općina Stari Grad · Sarajevo",
   /* Shown under the crest during the intro, where the two coats of arms are
      both in play — so it names him and both tiers of government. */
-  introCaption: "Kerim Smailbegović · Kanton Sarajevo · Općina Stari Grad",
+  introCaption: "Kerim Smailbegović · · · Općina Stari Grad",
   /* The same line split for the crest screen, where the name sits ABOVE the
      shield and the two tiers of government below it. */
   introName: "Kerim Smailbegović",
-  introTiers: "Kanton Sarajevo · Općina Stari Grad",
+  introTiers: " · Općina Stari Grad ·",
   headline: "VAŠ GLAS U VIJEĆU",
   sub: "Dopredsjedavajući Općinskog vijeća Stari Grad Sarajevo. Pitanje koje pošaljete danas ide na dnevni red — ne u ladicu.",
   /* PNG, not JPEG: the hero portrait carries a feathered alpha edge so it
@@ -181,11 +179,22 @@ export const mjesneZajednice = [
 export const biography = {
   heading: "Ko sam ja",
   paragraphs: [
-    "Vijećnik sam u Općinskom vijeću Stari Grad Sarajevo, izabran na lokalnim izborima u oktobru 2024. godine ispred političke stranke Narod i Pravda. Vijeće me izabralo za dopredsjedavajućeg.",
+    "Moje ime je Kerim Smailbegović - Magistar Političkih Nauka univerziteta u Sarajevu, inače specijalizovan u odsjeku politologije. Obnašam funkciju vijećnika u Općinskom vijeću Stari Grad Sarajevo, izabran na lokalnim izborima u oktobru 2024. godine ispred političke stranke Narod i Pravda. Vijeće opštine je odlučilo da budem izabran za dopredsjedavajućeg OVSG.",
     "Općinsko vijeće broji 31 vijećnika i odlučuje o stvarima koje se vide na ulici: o budžetu općine, o prostornom uređenju, o komunalnoj infrastrukturi i o subvencijama. Stari Grad je površinom najveća općina u gradskom području Sarajeva — 49,69 km², sa 16 mjesnih zajednica koje se protežu od Baščaršije do Mošćanice.",
     "Funkcija dopredsjedavajućeg nije počasna titula. To je mjesto sa kojeg se određuje šta dolazi na dnevni red. Moj posao je da tu dođe i ono što građanin prijavi iz svoje ulice.",
   ],
-  portrait: "/images/kerim-bio.jpg",
+portrait: "/images/kerim-bio.jpg",
+academicLinks: [
+  {
+    label:
+      "Magistarski rad — Ideološke Atribucije i Ciljevi Libertarijanskog Anarhizma u Politici",
+    href: "https://fpn.unsa.ba/b/wp-content/uploads/2023/09/IDEOLOSKE-ATRIBUCIJE-I-CILJEVI-LIBERTARIJANSKOG-ANARHIZMA-U-POLITICI-Smailbegovic-Kerim.pdf",
+  },
+  {
+    label: "Odbrana završnog magistarskog rada",
+    href: "https://fpn.unsa.ba/b/odbrana-zavrsnog-magistarskog-rada-kandidata-kinje-smailbegovic-kerim/",
+  },
+],
 };
 
 /* ------------------------------------------------------------- PRIORITIES */
@@ -205,7 +214,7 @@ export const priorities: {
     index: "01",
     title: "Transparentno Vijeće",
     summary:
-      "Vijeće usvaja budžet i općinske odluke. Građanin ima pravo znati šta je usvojeno i zašto, jezikom koji se razumije bez pravnika.",
+      "Otvoreno i transparentno Općinsko vijeće, s javno dostupnim dnevnim redovima, transparentnim odlukama i jasnim djelovanjem u interesu građana.",
     points: [
       "Javno objavljen dnevni red prije svake sjednice",
       "Kratko obrazloženje uz svako glasanje",
@@ -217,7 +226,7 @@ export const priorities: {
     index: "02",
     title: "Komunalni red u mahalama",
     summary:
-      "Stari Grad je strm. Rasvjeta, stepeništa, odvoz otpada i zimsko održavanje nisu isti problem na Baščaršiji i na Sedreniku.",
+      "Uređene, čiste i sigurne mahale kroz redovno održavanje čistoće, javne rasvjete, sanaciju stepeništa i pristupnih puteva te kvalitetno zimsko održavanje.",
     points: [
       "Sanacija stepeništa i pristupnih puteva",
       "Javna rasvjeta u perifernim mjesnim zajednicama",
@@ -227,9 +236,9 @@ export const priorities: {
   {
     id: "mladi",
     index: "03",
-    title: "Da mladi ostanu",
+    title: "Mladi u Starom Gradu",
     summary:
-      "Općina raspolaže poslovnim prostorima i subvencijama. To su konkretne poluge kojima se utiče na to hoće li mlada porodica ostati u Starom Gradu.",
+      "Stvaranje boljih uslova za život mladih, privlačenje novih mladih porodica i izgradnja pretpostavki da mladi ostanu, žive i zasnivaju porodice u Starom Gradu.",
     points: [
       "Podrška zapošljavanju u zanatima Baščaršije",
       "Subvencije za mlade porodice",
@@ -241,7 +250,7 @@ export const priorities: {
     index: "04",
     title: "Baština koja živi",
     summary:
-      "Baščaršija je radno mjesto za stotine ljudi, a ne samo razglednica. Prostorno uređenje je u nadležnosti Vijeća.",
+      "Baščaršija je radno mjesto za stotine ljudi i naša živa baština, a ne samo razglednica. Njegovati ovu baštinu je velika čast, ali i politička odgovornost koju kao Dopredsjedavajući Općinskog vijeća shvatam krajnje ozbiljno. Prioritet je da Baščaršija ostane autentičan dom svojim stanovnicima, a ne samo izlog za turiste.",
     points: [
       "Zaštita zanatskih radnji od istiskivanja",
       "Uređenje javnih prostora u historijskom jezgru",
@@ -282,11 +291,11 @@ export type Initiative = {
 };
 
 export const initiatives = {
-  heading: "Inicijative u Vijeću",
+  heading: "Inicijative i vijećnička pitanja",
   intro:
-    "Vijećnička inicijativa je formalni prijedlog koji vijećnik podnosi Vijeću — od sanacije jedne ulice do izmjene općinske odluke. Općina objavljuje sve podnesene inicijative u javnom registru.",
-  registerLabel: "Registar vijećničkih inicijativa Općine",
-  registerUrl: "https://starigrad.ba/?s=Inicijativa+za",
+    "Vijećnička inicijativa je formalni prijedlog koji vijećnik podnosi Vijeću — od sanacije jedne ulice do izmjene općinske odluke.",
+  registerLabel: "SPISAK PODNESENIH INICIJATIVA I VIJEĆNIČKIH PITANJA",
+  registerUrl: "/spisak-inicijativa.pdf",
 
   /* Verified mandate record. Sources checked on starigrad.ba. */
   mandate: [
@@ -320,6 +329,63 @@ export const initiatives = {
   items: [] as Initiative[],
 };
 
+/* ------------------------------------------------------ INITIATIVE FORM */
+/* The formal route: a form whose submission is mailed to Kerim in a fixed,
+   ordered layout (the field labels below are the labels in that e-mail).
+   The chat is the quick route — see `chatbot`.
+
+   Categories are NOT copied from an official list: none is published by
+   Općina Stari Grad. They follow the municipal competences named in the
+   Poslovnik Općinskog vijeća (komunalno, saobraćaj, mjesne zajednice…). */
+
+export const initiativeForm = {
+  openLabel: "Predložite inicijativu",
+  closeLabel: "Zatvori formu",
+  title: "Prijava vijećničke inicijative",
+  intro:
+    "Popunite formular. Prijava stiže direktno Kerimu e-mailom, u unaprijed određenom obliku, i uz vaš kontakt ga možemo obavijestiti o ishodu.",
+  submitLabel: "Pošalji inicijativu",
+  sendingLabel: "Šaljem...",
+  subjectPrefix: "Vijećnička inicijativa",
+  fromName: "kerimsmailbegovic.ba — formular za inicijative",
+  senderTypes: ["Građanin", "Vijećnik", "Mjesna zajednica", "NVO"],
+  categories: [
+    "Komunalna infrastruktura (putevi, trotoari, rasvjeta)",
+    "Čistoća i otpad",
+    "Javne zelene površine i parkovi",
+    "Saobraćaj i parking",
+    "Vodovod i kanalizacija",
+    "Mjesne zajednice",
+    "Socijalna i boračka pitanja",
+    "Obrazovanje, kultura i sport",
+    "Okoliš i komunalni red",
+    "Ostalo",
+  ],
+  /* Why attachments travel separately, said once and plainly: a big file in the
+     form can silently fail, and a separate e-mail with the reference number
+     stays attached to the right proposal when several arrive. */
+  attachmentNote:
+    "Fotografije i dokumente šaljete zasebno, e-mailom. Poslije slanja formulara dobijate referentni broj; upišite ga u predmet e-maila s prilogom, da prilog uvijek stigne uz pravu prijavu i ne izgubi se među drugim porukama.",
+  consentLabel:
+    "Saglasan/saglasna sam s obradom podataka navedenom ispod i potvrđujem da su podaci tačni.",
+  /* DRAFT — needs Kerim's approval. Retention (12 mjeseci) is a proposal.
+     Web3Forms processes the data outside BiH, so it is disclosed. */
+  privacyNotice:
+    "Podatke koje unesete (ime, kontakt, adresa, opis) koristi isključivo Kerim Smailbegović, općinski vijećnik Općine Stari Grad Sarajevo, kao kontrolor, u svrhu razmatranja vaše prijave i, po potrebi, podnošenja vijećničke inicijative ili pitanja nadležnim organima. Podaci se šalju putem servisa Web3Forms (obrada izvan BiH) na e-mail kontrolora. Čuvaju se najduže 12 mjeseci ili do povlačenja saglasnosti. Imate pravo na pristup, ispravku, brisanje i povlačenje saglasnosti u svakom trenutku, putem e-maila navedenog ispod, te pravo žalbe Agenciji za zaštitu ličnih podataka u BiH. Slanje podataka je dobrovoljno.",
+  notConfigured:
+    "Formular još nije povezan s e-mailom. Pokušajte kasnije ili koristite „Pitajte Kerima“.",
+  error:
+    "Prijava nije poslana. Pokušajte ponovo ili koristite „Pitajte Kerima“ ili e-mail.",
+  thanks: {
+    title: "Inicijativa je poslana!",
+    body: "Hvala vam. Vaša prijava je stigla Kerimu i bit će pročitana. Ako je potrebno, javit će vam se na ostavljeni kontakt.",
+    back: "Vrati se na početnu",
+    refLabel: "Referentni broj",
+    attachHint:
+      "Ako imate prilog (fotografiju ili dokument), pošaljite ga na e-mail ispod i upišite ovaj broj u predmet poruke.",
+  },
+};
+
 /* ------------------------------------------------------- OFFICIAL SOURCES */
 /* Replaces the placeholder news feed. These are real, checkable destinations —
    useful to a citizen today. Swap for a live post list once Kerim publishes. */
@@ -345,12 +411,12 @@ export const officialSources: {
     href: "https://starigrad.ba/dokumenti/statut2024/",
   },
   {
-    label: "Stranka",
-    title: "Narod i Pravda",
-    description:
-      "Program i zvanična saopćenja političke stranke ispred koje je izabran mandat.",
-    href: "https://www.narodipravda.ba/",
-  },
+  label: "Javni Pozivi",
+  title: "Općina Stari Grad Sarajevo",
+  description:
+    "Pregled aktuelnih javnih poziva, konkursa i informacija od značaja za građane.",
+  href: "https://starigrad.ba/kategorija-jp/javni-poziv/",
+},
 ];
 
 /* -------------------------------------------------------------- CONTACT */
@@ -360,10 +426,10 @@ export const contact = {
   intro:
     "Vijećnička inicijativa je formalni prijedlog koji ide pred Općinsko vijeće — od sanacije jednog stepeništa do izmjene općinske odluke. Ako u vašoj ulici, zgradi ili mjesnoj zajednici postoji problem koji općina može riješiti, opišite ga.",
   ctaLabel: "Predložite inicijativu",
-  /* Stated on the page because the API enforces it — a limit the citizen
-     only discovers by hitting it reads as a malfunction. */
-  limitNote:
-    "Jedan prijedlog mjesečno po osobi, da bi svaki mogao biti stvarno pročitan i razmotren.",
+  /* The formal route is the form in the Inicijative section; the chat is the
+     quick one. Said once here so a citizen picks the right door. */
+  chatNote:
+    "Za brzo pitanje, bez formulara, koristite „Pitajte Kerima“ u donjem desnom uglu ekrana.",
   office:
     "Općina Stari Grad Sarajevo, Zelenih beretki 4, 71000 Sarajevo",
   officeSource: "Sjedište Općine Stari Grad Sarajevo",
@@ -403,19 +469,10 @@ export const chatbot = {
   placeholder: "Napišite svoje pitanje…",
   sendLabel: "Pošalji",
 
-  /* Same widget, different framing when opened from the Kontakt section.
-     An initiative needs a location to be actionable, so that field stops
-     being optional in this mode. */
-  initiative: {
-    title: "Prijedlog inicijative",
-    greeting:
-      "Opišite problem koji općina može riješiti: šta je, gdje je, i šta bi trebalo uraditi. Konkretan prijedlog ima veće šanse da dođe na dnevni red.",
-    placeholder:
-      "Npr. Stepenište u ulici… je oštećeno i neosvijetljeno. Potrebna je sanacija i rasvjeta.",
-    sendLabel: "Pošaljite prijedlog",
-    successMessage:
-      "Prijedlog je zaprimljen. Ako je izvodljiv, javljamo vam se na ostavljeni kontakt.",
-  },
+  /* The chat is the quick channel. A formal vijećnička inicijativa goes
+     through the form instead — this line points there from inside the chat. */
+  formHint: "Treba vam formalna vijećnička inicijativa?",
+  formHintCta: "Otvorite formular",
   successMessage:
     "Poruka je poslana. Odgovor stiže na kontakt koji ste ostavili.",
   errorMessage:

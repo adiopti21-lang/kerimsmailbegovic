@@ -33,7 +33,6 @@ export default function Biography() {
                 <p className="mt-1 text-sm text-body/60">
                   Općina {profile.municipality}
                 </p>
-                <p className="mt-4 font-eyebrow text-copper">{profile.party}</p>
               </div>
             </div>
           </Reveal>
@@ -51,6 +50,21 @@ export default function Biography() {
                   >
                     {p}
                   </p>
+                                    {i === 0 && (
+                    <div className="mx-auto mt-5 flex max-w-[65ch] flex-col items-center gap-2 text-center">
+                      {biography.academicLinks.map((link) => (
+                        <a
+                          key={link.href}
+                          href={link.href}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="link-underline text-[13px] font-medium italic leading-relaxed text-signal-ink hover:text-signal md:text-[14px]"
+                        >
+                          {link.label}
+                        </a>
+                      ))}
+                    </div>
+                  )}
                 </Reveal>
               ))}
             </div>

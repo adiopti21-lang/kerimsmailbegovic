@@ -15,7 +15,6 @@
    mount exactly as before. */
 
 import { useEffect, useState } from "react";
-import { INTRO_SESSION_KEY } from "./IntroExperience";
 
 export const HANDOFF_EVENT = "intro-handoff";
 
@@ -27,8 +26,7 @@ export function shouldHold() {
     const p = new URLSearchParams(location.search).get("intro");
     if (p === "1") return true;
     if (p === "0") return false;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return false;
-    return sessionStorage.getItem(INTRO_SESSION_KEY) !== "1";
+    return !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   } catch {
     return false;
   }

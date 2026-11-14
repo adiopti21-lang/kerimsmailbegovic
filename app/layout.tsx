@@ -7,7 +7,7 @@ import ChatWidget from "@/components/ChatWidget";
 import SmoothScroll from "@/components/SmoothScroll";
 import IntroGate, { introInitScript } from "@/components/intro/IntroGate";
 import { themeInitScript } from "@/components/ThemeToggle";
-import { siteMeta, profile } from "@/content/site";
+import { siteMeta, profile, emblems } from "@/content/site";
 
 /* Archivo carries both roles. Loading the width axis lets headlines run
    expanded (campaign-poster presence) while body text stays normal — one
@@ -98,7 +98,7 @@ const personJsonLd = {
   nationality: "BA",
   memberOf: {
     "@type": "Organization",
-    name: profile.party,
+    name: emblems.party.label,
   },
   worksFor: {
     "@type": "GovernmentOrganization",

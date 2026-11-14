@@ -1,37 +1,66 @@
-import { stats } from "@/content/site";
-import Reveal from "./Reveal";
-import MaskReveal from "./MaskReveal";
+import type { CSSProperties } from "react";
+import Image from "next/image";
+
+/* STAT — panorama Sarajeva (bila: četiri kartice sa brojevima).
+   Panorama je prozirni isječak ilustracije (bez bijele pozadine, boje i
+   raspored nepromijenjeni). Refleksija je ISTA slika okrenuta u CSS-u —
+   natpis se ne zrcali jer je poseban, živ tekst (slova su zasebni spanovi).
+   Teme: u tamnoj temi slika dobija CSS filter (invert + hue-rotate), pa
+   bliži planovi postaju svijetli a daleki tamni — sve se slaže sa podlogom.
+   Izgled, tema i pokret žive u globals.css pod `.sk-*`. */
+
+const SKY = "/images/sarajevo-skyline-cutout.webp";
+const WORD = "SARAJEVO".split("");
+
+const idx = (i: number) => ({ "--i": i }) as CSSProperties;
 
 export default function Stats() {
   return (
-    <section className="bg-surface py-16 md:py-20">
+    <section className="bg-surface py-16 md:py-24">
       <div className="shell">
-        <dl className="grid gap-px border border-line bg-line sm:grid-cols-2 lg:grid-cols-4">
-          {stats.map((s, i) => (
-            <Reveal
-              key={s.label}
-              tier="card"
-              delay={i * 0.08}
-              className="bg-surface p-7 md:p-8"
-            >
-              <dt className="font-eyebrow mb-4 text-muted">{s.label}</dt>
-              <dd>
-                <MaskReveal
-                  delay={i * 0.08 + 0.12}
-                  className="font-display t-display text-5xl leading-none text-signal md:text-[3.25rem]"
-                >
-                  {s.value}
-                </MaskReveal>
-                <span className="mt-3 block text-sm leading-relaxed text-body/65">
-                  {s.note}
+        <div className="sk-stage">
+          <div
+            className="sk-sky"
+            role="img"
+            aria-label="Panorama Sarajeva: katedrala, Vijećnica, Latinska ćuprija, minareti i moderni tornjevi"
+          >
+            <Image
+              className="sk-img"
+              src={SKY}
+              alt=""
+              width={688}
+              height={288}
+              sizes="(min-width: 960px) 900px, 100vw"
+              priority={false}
+            />
+          </div>
+
+          <div className="sk-reflect" aria-hidden="true">
+            <div className="sk-reflect-drift">
+              <Image
+                className="sk-img"
+                src={SKY}
+                alt=""
+                width={688}
+                height={288}
+                sizes="(min-width: 960px) 900px, 100vw"
+              />
+            </div>
+          </div>
+
+          <p className="sk-wordmark">
+            <span className="sr-only">Sarajevo</span>
+            <span className="sk-rule" aria-hidden="true" />
+            <span className="sk-letters" aria-hidden="true">
+              {WORD.map((ch, i) => (
+                <span key={i} style={idx(i)}>
+                  {ch}
                 </span>
-                <span className="mt-3 block text-[11px] leading-snug text-muted">
-                  Izvor: {s.source}
-                </span>
-              </dd>
-            </Reveal>
-          ))}
-        </dl>
+              ))}
+            </span>
+            <span className="sk-rule sk-rule-r" aria-hidden="true" />
+          </p>
+        </div>
       </div>
     </section>
   );

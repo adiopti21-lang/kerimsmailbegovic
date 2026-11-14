@@ -3,7 +3,6 @@ import { initiatives } from "@/content/site";
 import SectionHeading from "./SectionHeading";
 import Reveal from "./Reveal";
 import RuleTick from "./RuleTick";
-
 /* Chronological because a mandate genuinely is a sequence — the year is the
    information here, not decoration.
 
@@ -45,6 +44,22 @@ export default function Initiatives() {
           </a>
         </Reveal>
 
+<Reveal delay={0.16} className="mt-4">
+  <p className="text-[15px] font-semibold text-signal-ink">
+    REALIZOVANE INICIJATIVE
+    <span className="ml-2 text-[13px] font-normal text-muted">
+      (novi ažurirani spisak u pripremi)
+    </span>
+  </p>
+</Reveal>
+
+<Reveal delay={0.22} className="mt-4">
+  <p className="initiative-note max-w-[72ch] text-[14px] leading-relaxed text-body/70">
+    Za svaku inicijativu pojedinačno, kao i za informacije o njenoj realizaciji
+    i statusu, možete mi pisati na e-mail ili se direktno javiti putem opcije
+    „Pitajte Kerima“ u donjem desnom uglu ekrana.
+  </p>
+</Reveal>
         {hasItems && (
           <ul className="mt-14 grid gap-px border border-line bg-line md:grid-cols-2">
             {initiatives.items.map((item, i) => (

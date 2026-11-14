@@ -35,8 +35,6 @@ import { project } from "@/lib/motion";
 
 const IntroScene = dynamic(() => import("./IntroScene"), { ssr: false });
 
-export const INTRO_SESSION_KEY = "ks-intro-seen";
-
 type Props = { onDone: () => void };
 
 export default function IntroExperience({ onDone }: Props) {
@@ -68,11 +66,6 @@ export default function IntroExperience({ onDone }: Props) {
   const finish = useCallback(() => {
     if (finished.current) return;
     finished.current = true;
-    try {
-      sessionStorage.setItem(INTRO_SESSION_KEY, "1");
-    } catch {
-      /* private mode — it simply plays again next time */
-    }
     onDone();
   }, [onDone]);
 

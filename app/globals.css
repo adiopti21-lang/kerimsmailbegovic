@@ -328,6 +328,261 @@
 }
 
 /* ============================================================
+   STAT — panorama Sarajeva + refleksija + natpis (Stats.tsx)
+
+   BOJE: slika se ne preboji ručno. Svijetla tema je prikazuje kakva jest;
+   tamna tema je provlači kroz `invert(1) hue-rotate(180deg)` — tamnoplavi
+   prvi plan postaje svijetao, svijetloplava daljina postaje tamna, pa se
+   dubina čita na #0a1424 bez ikakve podloge. Natpis, linije i sjaj idu
+   kroz tokene `--sk-*`, po jedan skup za svaku temu → nema preklapanja.
+   POKRET (Apple-stil: sporo, slojevito, bez odskakanja): panorama niče iz
+   tla (clip odozdo + blago slijeganje), refleksija lebdi, sjaj prelazi
+   vodom; natpis se slaže slovo po slovo iz zamućenja, linije se crtaju od
+   sredine, pa kroz slova povremeno prođe val svjetline. Scroll-driven dijelovi
+   postoje samo gdje je podržano (animation-timeline); drugdje je sve odmah
+   vidljivo i mirno.
+   ============================================================ */
+
+:root {
+  --sk-ink: #14336b;
+  --sk-pulse: #6f9aff;
+  --sk-line: #4f79aa;
+  --sk-sig: #6f9aff;
+}
+
+[data-theme="dark"] {
+  --sk-ink: #c4d6f2;
+  --sk-pulse: #ffffff;
+  --sk-line: #6f8fc4;
+  --sk-sig: #9db9ff;
+}
+
+.sk-stage {
+  position: relative;
+  overflow: hidden;
+  max-width: 900px;
+  margin-inline: auto;
+  view-timeline: --sk block;
+}
+
+.sk-img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+[data-theme="dark"] .sk-img {
+  filter: invert(1) hue-rotate(180deg);
+}
+
+@keyframes sk-grow {
+  from {
+    clip-path: inset(100% 0 0 0);
+    opacity: 0;
+    transform: scale(1.03);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@supports (animation-timeline: view()) {
+  .sk-sky {
+    transform-origin: 50% 100%;
+    animation: sk-grow cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation-timeline: --sk;
+    animation-range: entry 0% entry 70%;
+  }
+}
+
+/* Refleksija: ista slika, okrenuta, kraća, blijedi prema dolje i prugasta
+   kao odsjaj na vodi. Maska je na omotaču (nepomična), pomjeranje na
+   unutrašnjem sloju, okretanje na samoj slici — tri transforma, nijedan se
+   ne bije s drugim. */
+.sk-reflect {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 688 / 96;
+  overflow: hidden;
+  opacity: 0.5;
+  -webkit-mask-image:
+    linear-gradient(to bottom, rgba(0, 0, 0, 0.9), transparent 90%),
+    repeating-linear-gradient(to bottom, #000 0 2px, transparent 2px 5px);
+  -webkit-mask-composite: source-in;
+  mask-image:
+    linear-gradient(to bottom, rgba(0, 0, 0, 0.9), transparent 90%),
+    repeating-linear-gradient(to bottom, #000 0 2px, transparent 2px 5px);
+  mask-composite: intersect;
+}
+
+.sk-reflect-drift {
+  position: absolute;
+  inset: 0;
+  animation: sk-drift 56s ease-in-out infinite alternate;
+}
+
+.sk-reflect .sk-img {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform: scaleY(-1);
+  transform-origin: 50% 50%;
+}
+
+/* Sjaj preko vode: mekan pojas svjetla prelazi refleksiju (pod istom
+   maskom). Samo transform + opacity. */
+.sk-reflect::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 55%;
+  background: linear-gradient(
+    100deg,
+    transparent 0%,
+    var(--sk-sig) 50%,
+    transparent 100%
+  );
+  opacity: 0.32;
+  transform: translateX(-100%);
+  animation: sk-glint 12s ease-in-out infinite;
+  pointer-events: none;
+}
+
+@keyframes sk-glint {
+  0% {
+    transform: translateX(-100%);
+  }
+  70%,
+  100% {
+    transform: translateX(300%);
+  }
+}
+
+@keyframes sk-drift {
+  from {
+    transform: translateX(-0.4%) skewX(-0.35deg);
+  }
+  to {
+    transform: translateX(0.4%) skewX(0.35deg);
+  }
+}
+
+/* ---- Natpis: debeli, široko razmaknuta slova između dvije linije ---- */
+.sk-wordmark {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(0.9rem, 3.2vw, 2.2rem);
+  margin: 0.6rem 0 0;
+}
+
+.sk-letters {
+  display: inline-flex;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: clamp(1.45rem, 0.9rem + 2.8vw, 3.2rem);
+  line-height: 1;
+  letter-spacing: 0.24em;
+  margin-right: -0.24em; /* kompenzira razmak iza zadnjeg slova → prava sredina */
+  color: var(--sk-ink);
+}
+
+.sk-letters > span {
+  display: inline-block;
+  animation: sk-pulse 7s ease-in-out calc(var(--i, 0) * 0.17s) infinite;
+}
+
+@keyframes sk-pulse {
+  0%,
+  22%,
+  100% {
+    color: var(--sk-ink);
+  }
+  9% {
+    color: var(--sk-pulse);
+  }
+}
+
+.sk-rule {
+  flex: 0 1 clamp(36px, 13vw, 170px);
+  height: 1px;
+  background: linear-gradient(to right, transparent, var(--sk-line));
+  transform-origin: 100% 50%;
+}
+
+.sk-rule-r {
+  background: linear-gradient(to left, transparent, var(--sk-line));
+  transform-origin: 0 50%;
+}
+
+@keyframes sk-letter-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.55em);
+    filter: blur(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+}
+
+@keyframes sk-draw {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: none;
+  }
+}
+
+@supports (animation-timeline: view()) {
+  .sk-letters > span {
+    animation:
+      sk-letter-in cubic-bezier(0.22, 1, 0.36, 1) both,
+      sk-pulse 7s ease-in-out calc(var(--i, 0) * 0.17s) infinite;
+    animation-timeline: --sk, auto;
+    animation-range:
+      entry calc(35% + var(--i, 0) * 3%) entry calc(75% + var(--i, 0) * 3%),
+      normal;
+  }
+  .sk-rule {
+    animation: sk-draw cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation-timeline: --sk;
+    animation-range: entry 55% entry 100%;
+  }
+}
+
+/* Scroll-driven animacije NE slušaju globalno pravilo ispod (trajanje im
+   je određeno skrolom), zato se ovdje gase izričito. */
+@media (prefers-reduced-motion: reduce) {
+  .sk-sky,
+  .sk-rule {
+    animation: none !important;
+    transform: none !important;
+    clip-path: none !important;
+    opacity: 1 !important;
+  }
+  .sk-letters > span {
+    animation: none !important;
+    transform: none !important;
+    filter: none !important;
+    opacity: 1 !important;
+  }
+  .sk-reflect-drift {
+    animation: none !important;
+  }
+  .sk-reflect::after {
+    display: none;
+  }
+}
+
+/* ============================================================
    Motion — everything below no-ops under reduced motion.
    ============================================================ */
 
@@ -441,5 +696,25 @@ html.theme-sweep body {
   }
   to {
     clip-path: circle(var(--vt-r) at var(--vt-x) var(--vt-y));
+  }
+}
+
+.initiative-note {
+  padding: 14px 16px;
+  border: 1px solid rgba(111, 154, 255, 0.5);
+  border-radius: 4px;
+  animation: initiative-note-glow 3s ease-in-out infinite;
+}
+
+@keyframes initiative-note-glow {
+  0%,
+  100% {
+    border-color: rgba(111, 154, 255, 0.4);
+    box-shadow: 0 0 0 rgba(111, 154, 255, 0);
+  }
+
+  50% {
+    border-color: rgba(111, 154, 255, 0.95);
+    box-shadow: 0 0 12px rgba(111, 154, 255, 0.18);
   }
 }
