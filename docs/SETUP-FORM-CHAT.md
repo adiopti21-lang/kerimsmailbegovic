@@ -137,6 +137,27 @@ Real browser submit of the form (builds the site with your key, sends one `[TEST
 To prove the tests themselves work without any account, run the local stubs:
 `node tests/int/selfcheck.mjs` (also `fail` and `plan` as arguments).
 
+### Running the tests
+
+Policy: For now the whole Vercel project (Preview AND Production deployments, incl. kerimsmailbegovic.vercel.app) is the dev environment: both use the dev bot + test inbox via *_OVERRIDE vars. Production = the real domain kerimsmailbegovic.ba only, once it goes live; then remove the *_OVERRIDE vars from Vercel Production and move kerimsmailbegovic.vercel.app into PROD_HOSTS.
+
+| Command | What it does | Sends anything real? |
+|---|---|---|
+| `npm test` | unit + component + integration (vitest), then all Playwright specs | no; `.int` specs and real-send specs skip without `INT_SEND` |
+| `npm run test:unit` / `test:int` / `test:e2e` | one layer at a time | no |
+| `npm run test:real` | loads `.env.int`, sets `INT_SEND=1`, checks the guard, then runs `.int` and the real-send Playwright specs (plus the preview spec when `PREVIEW_URL` is set) | yes: dev bot and test inbox only |
+
+The guard (`tests/_guard/dev-only.ts`) makes a real run against production
+impossible: it throws if `VERCEL_ENV=production`, if the production Telegram
+pair (`TELEGRAM_BOT_TOKEN`/`TELEGRAM_CHAT_ID`) is in the environment, if the
+production form key is set without `NEXT_PUBLIC_WEB3FORMS_KEY_OVERRIDE`, if the
+override token equals the production token, or if the target host is not
+localhost, a `kerimsmailbegovic-<name>-ad-ss.vercel.app` preview, or the main
+deployment `kerimsmailbegovic.vercel.app` (Vercel is dev for now; `PREVIEW_URL`
+and `MAIN_URL` for `test:real`). When the real domain goes live, move
+`kerimsmailbegovic.vercel.app` into `PROD_HOSTS`. A refusal
+is a failure, never a silent skip.
+
 ### What each result means
 
 | Test | If it fails |

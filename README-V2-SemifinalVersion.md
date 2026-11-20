@@ -69,6 +69,10 @@ Sve su samostalne Playwright skripte. Trebaju pokrenut dev server na `:3002` i i
 
 ---
 
+### Testovi
+- `npm test`: svi testovi (unit, component, integration, Playwright). Ništa pravo se ne šalje.
+- `npm run test:real`: prave poruke (Telegram dev bot i testni inbox), samo uz `.env.int`. Zaštita u `tests/_guard/dev-only.ts` odbija produkciju. Detalji u `docs/SETUP-FORM-CHAT.md`.
+
 ## Poznati problemi i otvorena pitanja
 
 | Stavka | Gdje | Status |

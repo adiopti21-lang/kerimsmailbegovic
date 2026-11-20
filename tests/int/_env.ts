@@ -11,6 +11,7 @@
 import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { resolveTelegram } from "../../lib/chat/telegram-env";
+import { assertDevCredentials, assertDevTarget } from "../_guard/dev-only";
 
 const envFile = fileURLToPath(new URL("../../.env.int", import.meta.url));
 if (existsSync(envFile)) process.loadEnvFile(envFile);
@@ -40,6 +41,12 @@ export function sendAllowed(): boolean {
 export function canSend(...names: string[]): Gate {
   const g = need(...names);
   if (g.skip) return g;
+  if (sendAllowed()) {
+    // Real sends: refuse (throw) unless this is a dev environment.
+    assertDevCredentials(process.env);
+    const base = env("CHAT_BASE_URL");
+    if (base) assertDevTarget(base);
+  }
   return sendAllowed() ? open : { skip: true, reason: "sends a real message, needs INT_SEND=1" };
 }
 
