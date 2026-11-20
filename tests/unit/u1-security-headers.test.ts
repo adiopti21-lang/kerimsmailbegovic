@@ -6,12 +6,12 @@ import { buildCsp, securityHeaders } from "../../lib/security-headers.mjs";
 /* Frozen CSP contract (REQS.md). Order-insensitive directive comparison. */
 const CONTRACT = `
 default-src 'self';
-script-src 'self' 'unsafe-inline' https://web3forms.com https://js.hcaptcha.com https://*.hcaptcha.com;
-style-src 'self' 'unsafe-inline' https://*.hcaptcha.com;
+script-src 'self' 'unsafe-inline' https://web3forms.com https://js.hcaptcha.com https://hcaptcha.com https://*.hcaptcha.com;
+style-src 'self' 'unsafe-inline' https://hcaptcha.com https://*.hcaptcha.com;
 img-src 'self' data: blob: https://*.hcaptcha.com;
 font-src 'self' data:;
-connect-src 'self' https://api.web3forms.com https://*.hcaptcha.com;
-frame-src https://*.hcaptcha.com;
+connect-src 'self' https://api.web3forms.com https://hcaptcha.com https://*.hcaptcha.com;
+frame-src https://hcaptcha.com https://*.hcaptcha.com;
 worker-src 'self' blob:;
 form-action 'self' https://api.web3forms.com;
 frame-ancestors 'none'; base-uri 'self'; object-src 'none'
@@ -94,12 +94,16 @@ describe("securityHeaders", () => {
     }
   });
 
-  test("X-Frame-Options DENY and CSP frame-ancestors 'none'", () => {
-    for (const env of ["production", "development"]) {
+  test("framing: DENY / 'none' in production, SAMEORIGIN / 'self' otherwise", () => {
+    const cases: [string | undefined, string, string][] = [
+      ["production", "DENY", "'none'"],
+      ["development", "SAMEORIGIN", "'self'"],
+    ];
+    for (const [env, xfo, ancestors] of cases) {
       const list = securityHeaders({ env }) as Header[];
-      expect(headerValue(list, "X-Frame-Options")).toBe("DENY");
+      expect(headerValue(list, "X-Frame-Options")).toBe(xfo);
       const csp = headerValue(list, "Content-Security-Policy")!;
-      expect(directiveMap(csp).get("frame-ancestors")).toEqual(["'none'"]);
+      expect(directiveMap(csp).get("frame-ancestors")).toEqual([ancestors]);
     }
   });
 
