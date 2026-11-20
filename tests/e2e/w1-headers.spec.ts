@@ -7,12 +7,12 @@ import { startNext, evidence, shot, type NextServer } from "./_helpers";
 
 const CONTRACT = `
 default-src 'self';
-script-src 'self' 'unsafe-inline' https://web3forms.com https://js.hcaptcha.com https://*.hcaptcha.com;
-style-src 'self' 'unsafe-inline' https://*.hcaptcha.com;
+script-src 'self' 'unsafe-inline' https://web3forms.com https://js.hcaptcha.com https://hcaptcha.com https://*.hcaptcha.com;
+style-src 'self' 'unsafe-inline' https://hcaptcha.com https://*.hcaptcha.com;
 img-src 'self' data: blob: https://*.hcaptcha.com;
 font-src 'self' data:;
-connect-src 'self' https://api.web3forms.com https://*.hcaptcha.com;
-frame-src https://*.hcaptcha.com;
+connect-src 'self' https://api.web3forms.com https://hcaptcha.com https://*.hcaptcha.com;
+frame-src https://hcaptcha.com https://*.hcaptcha.com;
 worker-src 'self' blob:;
 form-action 'self' https://api.web3forms.com;
 frame-ancestors 'none'; base-uri 'self'; object-src 'none'

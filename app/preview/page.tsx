@@ -13,6 +13,7 @@
    would rather it not ship at all. */
 
 import { useState } from "react";
+import { notFound } from "next/navigation";
 import { RotateCcw, ExternalLink } from "lucide-react";
 
 const DEVICES = [
@@ -25,6 +26,8 @@ const DEVICES = [
 ];
 
 export default function PreviewPage() {
+  if (process.env.NODE_ENV === "production") notFound();
+
   const [deviceId, setDeviceId] = useState("14");
   const [landscape, setLandscape] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);

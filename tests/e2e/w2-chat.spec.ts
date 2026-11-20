@@ -239,9 +239,9 @@ test("W2.07 rejects a body over 16 KB without a length header", async ({ page },
 
 /* ------------------------------------------------------------------ W2.08 */
 
-test("W2.08 keeps the 5–4000 character rule", async ({ page, request }, testInfo) => {
+test("W2.08 keeps the 5–3500 character rule", async ({ page, request }, testInfo) => {
   const short = await post(request, { ip: freshIp(), body: { ...VALID, message: "abcd" } });
-  const long = await post(request, { ip: freshIp(), body: { ...VALID, message: "a".repeat(4001) } });
+  const long = await post(request, { ip: freshIp(), body: { ...VALID, message: "a".repeat(3501) } });
   const edge = await post(request, { ip: freshIp(), body: { ...VALID, message: "a".repeat(5) } });
   const log = await stubs.slackLog();
   await evidence(page, {
@@ -249,7 +249,7 @@ test("W2.08 keeps the 5–4000 character rule", async ({ page, request }, testIn
     rows: [
       ["request 1", "message of 4 characters"],
       ["response 1", `${short.status} ${short.text}`],
-      ["request 2", `message of 4001 characters (body ${bytes({ ...VALID, message: "a".repeat(4001) })} bytes, under the 16 KB cap)`],
+      ["request 2", `message of 3501 characters (body ${bytes({ ...VALID, message: "a".repeat(3501) })} bytes, under the 16 KB cap)`],
       ["response 2", `${long.status} ${long.text}`],
       ["request 3 (edge)", `message of 5 characters -> ${edge.status}`],
       ["slack stub entries", `${log.length} (only the edge case)`],

@@ -149,10 +149,30 @@ describe("POST /api/chat — 415 / 413 / 400", () => {
     expect(slack).not.toHaveBeenCalled();
   });
 
-  it("accepts exactly 5 and 4000 characters, rejects 4001", async () => {
+  it("accepts exactly 5 and 3500 characters, rejects 3501", async () => {
     expect((await POST(req({ message: "abcde" }, { "x-real-ip": "10.0.1.1" }))).status).toBe(200);
-    expect((await POST(req({ message: "a".repeat(4000) }, { "x-real-ip": "10.0.1.2" }))).status).toBe(200);
-    expect((await POST(req({ message: "a".repeat(4001) }, { "x-real-ip": "10.0.1.3" }))).status).toBe(400);
+    expect((await POST(req({ message: "a".repeat(3500) }, { "x-real-ip": "10.0.1.2" }))).status).toBe(200);
+    expect((await POST(req({ message: "a".repeat(3501) }, { "x-real-ip": "10.0.1.3" }))).status).toBe(400);
+  });
+
+  it("sends Telegram text of at most 4096 visible characters at the limits", async () => {
+    vi.stubEnv("SLACK_WEBHOOK_URL", "");
+    vi.stubEnv("TELEGRAM_BOT_TOKEN", "tok");
+    vi.stubEnv("TELEGRAM_CHAT_ID", "1");
+    vi.resetModules();
+    ({ POST } = (await import("@/app/api/chat/route")) as { POST: Handler });
+    const res = await POST(
+      req({
+        message: "&".repeat(3500),
+        name: "&".repeat(120),
+        contact: "&".repeat(160),
+        neighbourhood: "&".repeat(120),
+      }, { "x-real-ip": "10.0.1.9" })
+    );
+    expect(res.status).toBe(200);
+    const sent = JSON.parse((slack.mock.calls[0][1] as { body: string }).body).text as string;
+    const vis = sent.replace(/<[^>]*>/g, "").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
+    expect(vis.length).toBeLessThanOrEqual(4096);
   });
 
   it("400 when the message is missing or not a string", async () => {
