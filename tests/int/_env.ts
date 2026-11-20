@@ -62,3 +62,28 @@ export function allowLocal(): boolean {
 
 /** Every message sent by these tests starts with this marker. */
 export const TEST_TAG = "[TEST]";
+
+/** Name of the variable holding the Web3Forms key to test: WEB3FORMS_KEY, else
+    the site's override (wins over the default there too), else the site's default. */
+export function web3formsKeyVar(): string {
+  return ["WEB3FORMS_KEY", "NEXT_PUBLIC_WEB3FORMS_KEY_OVERRIDE", "NEXT_PUBLIC_WEB3FORMS_KEY"].find((n) => env(n)) ?? "WEB3FORMS_KEY";
+}
+
+export type Reply = { status: number; text: string; json: any };
+
+/** The one fetch helper: never throws on HTTP or network errors, parses JSON when it can. */
+export async function call(url: string, init: RequestInit = {}): Promise<Reply> {
+  try {
+    const res = await fetch(url, { ...init, signal: AbortSignal.timeout(30_000) });
+    const text = await res.text();
+    let json: any = null;
+    try { json = JSON.parse(text); } catch {}
+    return { status: res.status, text, json };
+  } catch (err) {
+    return { status: 0, text: `network error: ${err instanceof Error ? err.message : String(err)}`, json: null };
+  }
+}
+
+/** POST a JSON body. */
+export const postJson = (url: string, body: unknown, headers: Record<string, string> = {}) =>
+  call(url, { method: "POST", headers: { "Content-Type": "application/json", ...headers }, body: JSON.stringify(body) });

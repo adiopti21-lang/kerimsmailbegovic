@@ -13,9 +13,14 @@ import { startNext, mark, type NextServer } from "./_helpers";
 
 const PORT = 3209;
 const DIST = ".next-int";
+/* The form uses NEXT_PUBLIC_WEB3FORMS_KEY_OVERRIDE when it is non-empty, else
+   NEXT_PUBLIC_WEB3FORMS_KEY; either one enables this spec. Both are passed on
+   to the build as set (an override also prefixes the subject with [TEST]). */
 const KEY = (process.env.NEXT_PUBLIC_WEB3FORMS_KEY ?? "").trim();
-const enabled = process.env.INT_SEND === "1" && KEY !== "";
-const reason = "sends a real e-mail: needs INT_SEND=1 and NEXT_PUBLIC_WEB3FORMS_KEY";
+const KEY_OVERRIDE = (process.env.NEXT_PUBLIC_WEB3FORMS_KEY_OVERRIDE ?? "").trim();
+const keyEnv = { NEXT_PUBLIC_WEB3FORMS_KEY: KEY, NEXT_PUBLIC_WEB3FORMS_KEY_OVERRIDE: KEY_OVERRIDE };
+const enabled = process.env.INT_SEND === "1" && (KEY !== "" || KEY_OVERRIDE !== "");
+const reason = "sends a real e-mail: needs INT_SEND=1 and NEXT_PUBLIC_WEB3FORMS_KEY (or ..._KEY_OVERRIDE)";
 const CAPTCHA = "captcha enabled: run with a key whose captcha is off, or solve manually";
 
 let server: NextServer;
@@ -36,9 +41,9 @@ test.describe("I1 real form submission", () => {
     test.setTimeout(600_000);
     execSync("node_modules/.bin/next build", {
       stdio: "inherit",
-      env: { ...process.env, NEXT_PUBLIC_WEB3FORMS_KEY: KEY, NEXT_DIST_DIR: DIST },
+      env: { ...process.env, ...keyEnv, NEXT_DIST_DIR: DIST },
     });
-    server = await startNext(PORT, { NEXT_DIST_DIR: DIST, NEXT_PUBLIC_WEB3FORMS_KEY: KEY });
+    server = await startNext(PORT, { NEXT_DIST_DIR: DIST, ...keyEnv });
   });
 
   test.afterAll(async () => {

@@ -15,6 +15,7 @@ const stubs = await startStubs(mode);
 
 const env = { ...process.env, ...stubs.env };
 delete env.NEXT_PUBLIC_WEB3FORMS_KEY;
+delete env.NEXT_PUBLIC_WEB3FORMS_KEY_OVERRIDE;
 
 const child = spawn("npx", ["vitest", "run", "--project", "int", "--reporter=verbose"], {
   env,

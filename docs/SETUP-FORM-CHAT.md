@@ -15,24 +15,33 @@ They go only into Vercel's environment settings and your local `.env.local` /
 ## Who gets the form e-mail: the access key decides
 
 The inbox that receives initiatives is decided by the Web3Forms access key, not
-by code. Whoever created the key owns the mailbox the key was created for.
+by code, and the key is chosen by two environment variables. The rule is the
+same on Vercel and on a developer machine; the site never tries to detect where
+it runs.
 
-| Phase | Key belongs to | Where set | Who acts |
+| Variable | Meaning |
+|---|---|
+| `NEXT_PUBLIC_WEB3FORMS_KEY` | the default key: Kerim's own mailbox (final setup) |
+| `NEXT_PUBLIC_WEB3FORMS_KEY_OVERRIDE` | when non-empty, the form uses this key instead of the default, and prefixes the e-mail subject with "[TEST]" (temporary setup) |
+
+Neither set: the form shows its "not available" state instead of sending. It
+never pretends to deliver. An empty override means the default key is used.
+
+| Phase | Key used | Where set | Who acts |
 |---|---|---|---|
-| Temporary (now) | a key created for `adi.opti21@gmail.com`, so every submission lands there | Vercel `NEXT_PUBLIC_WEB3FORMS_KEY`, Production + Preview | site owner creates the key and sets it |
-| Final (once the real domain is bought) | a key created for Kerim's own mailbox | the same Vercel variable, replaced; redeploy | Kerim creates the key (Web3Forms e-mails the key to that address, so he must do it or forward it); site owner swaps the value, redeploys, re-runs I1.09 |
-
-Locally, with no key set, the form shows its "not available" state instead of
-sending. That is intended: the form never pretends to deliver.
+| Now (temporary) | `..._KEY_OVERRIDE`, a key created for `adi.opti21@gmail.com`, so every submission lands there marked "[TEST]" | Vercel, Production + Preview, and/or `.env.local` | site owner creates the key and sets the override |
+| Final (once the real domain is bought) | `..._KEY`, a key created for Kerim's own mailbox | Vercel (and `.env.local`); delete `..._KEY_OVERRIDE`; redeploy | Kerim creates the key (Web3Forms e-mails the key to that address, so he must do it or forward it); site owner sets the default, deletes the override, redeploys, re-runs I1.09 |
 
 ## 1. Web3Forms (initiative form to e-mail)
 
 1. Go to web3forms.com and create an access key. Enter the recipient mailbox
    for the current phase (see the table above). Web3Forms e-mails the key to
    that address.
-2. Set `NEXT_PUBLIC_WEB3FORMS_KEY` in Vercel: Project, Settings, Environment
-   Variables, for Production AND Preview. Also put it in `.env.local` if you want
-   to try the form locally. The key is public by design (it is in the browser
+2. Set the key in Vercel: Project, Settings, Environment Variables, for
+   Production AND Preview. For the temporary phase set
+   `NEXT_PUBLIC_WEB3FORMS_KEY_OVERRIDE`; for the final one set
+   `NEXT_PUBLIC_WEB3FORMS_KEY` (see the table above). Also put it in `.env.local`
+   if you want to try the form locally. The key is public by design (it is in the browser
    bundle); the next two steps are what protect it.
 3. In the Web3Forms dashboard, enable hCaptcha for this key.
 4. In the dashboard, restrict allowed domains to the production domain and the
@@ -98,9 +107,9 @@ chat message through the site):
 
     INT_SEND=1 CHAT_BASE_URL=https://your-preview.vercel.app npx vitest run --project int
 
-Real browser submit of the form (builds the site with your key, sends one `[TEST]` e-mail):
+Real browser submit of the form (builds the site with your key, sends one `[TEST]` e-mail; either variable works, the override wins):
 
-    INT_SEND=1 NEXT_PUBLIC_WEB3FORMS_KEY=<key> npx playwright test tests/e2e/i1-form-real.spec.ts
+    INT_SEND=1 NEXT_PUBLIC_WEB3FORMS_KEY_OVERRIDE=<key> npx playwright test tests/e2e/i1-form-real.spec.ts
 
 To prove the tests themselves work without any account, run the local stubs:
 `node tests/int/selfcheck.mjs` (also `fail` and `plan` as arguments).
@@ -109,7 +118,7 @@ To prove the tests themselves work without any account, run the local stubs:
 
 | Test | If it fails |
 |---|---|
-| I1.01 key looks valid | the key is not a UUID: copy it again from the e-mail Web3Forms sent |
+| I1.01 key looks valid (tests `WEB3FORMS_KEY`, else the override, else the default) | the key is not a UUID: copy it again from the e-mail Web3Forms sent |
 | I1.02 submits a test initiative | key rejected or wrong; "SETUP FINDING" means the plan does not allow server-side submissions (expected on free plans; rely on I1.09) |
 | I1.03 Slack webhook URL format | `SLACK_WEBHOOK_URL` is not a `https://hooks.slack.com/services/...` URL |
 | I1.04 Slack accepts a test message | webhook revoked or the app removed from the channel; create a new webhook |
