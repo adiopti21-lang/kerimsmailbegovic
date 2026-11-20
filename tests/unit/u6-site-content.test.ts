@@ -7,36 +7,34 @@ const introFields = Object.entries(hero).filter(
 ) as [string, string][];
 
 describe("intro text", () => {
-  it("has the exact caption", () => {
-    expect(hero.introCaption).toBe("Kerim Smailbegović · Općina Stari Grad");
+  it.each([
+    ["introCaption", hero.introCaption, "Kerim Smailbegović · Općina Stari Grad"],
+    ["introName", hero.introName, "Kerim Smailbegović"],
+    ["introTiers", hero.introTiers, "Općina Stari Grad"],
+  ])("%s has the exact text", (_key, actual, expected) => {
+    expect(actual).toBe(expected);
   });
 
-  it("has the exact tiers line", () => {
-    expect(hero.introTiers).toBe("Općina Stari Grad");
+  it("finds every intro field", () => {
+    expect(introFields.map(([key]) => key).sort()).toEqual(["introCaption", "introName", "introTiers"]);
   });
 
-  it("finds the intro fields", () => {
-    expect(introFields.length).toBeGreaterThanOrEqual(3);
+  it.each(introFields)("%s has no dangling separators or double spaces", (_key, value) => {
+    expect(hasDanglingSeparators(value)).toBe(false);
+    expect(value).not.toMatch(/ {2}/);
   });
-
-  for (const [key, value] of introFields) {
-    it(`${key} has no dangling separators or double spaces`, () => {
-      expect(hasDanglingSeparators(value)).toBe(false);
-      expect(value).not.toMatch(/ {2}/);
-    });
-  }
 });
 
 describe("hasDanglingSeparators", () => {
-  it("is true for a leading or trailing separator", () => {
-    expect(hasDanglingSeparators(" · a ·")).toBe(true);
-  });
-
-  it("is true for a doubled separator", () => {
-    expect(hasDanglingSeparators("a · · b")).toBe(true);
-  });
-
-  it("is false for a well formed line", () => {
-    expect(hasDanglingSeparators("a · b")).toBe(false);
+  it.each([
+    [" · a ·", true],
+    ["a · · b", true],
+    ["· a", true],
+    ["a ·", true],
+    ["a · b", false],
+    ["a", false],
+    ["", false],
+  ])("%j -> %s", (input, expected) => {
+    expect(hasDanglingSeparators(input)).toBe(expected);
   });
 });
