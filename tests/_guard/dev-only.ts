@@ -10,9 +10,7 @@ import { join } from "node:path";
 export type GuardEnv = Record<string, string | undefined>;
 
 const PREVIEW_HOST = /^kerimsmailbegovic-[a-z0-9-]+-ad-ss\.vercel\.app$/;
-/* Real domain (not live yet). For now Vercel is the dev environment, so the main
-   deployment kerimsmailbegovic.vercel.app counts as dev (MAIN_HOST).
-   When the real domain goes live, move kerimsmailbegovic.vercel.app into PROD_HOSTS. */
+/* Real domain (not live yet). For now the whole Vercel project (Preview AND Production deployments, incl. kerimsmailbegovic.vercel.app) is the dev environment: both use the dev bot + test inbox via *_OVERRIDE vars. Production = the real domain kerimsmailbegovic.ba only, once it goes live; then remove the *_OVERRIDE vars from Vercel Production and move kerimsmailbegovic.vercel.app into PROD_HOSTS. */
 export const PROD_HOSTS = ["kerimsmailbegovic.ba", "www.kerimsmailbegovic.ba"];
 const MAIN_HOST = "kerimsmailbegovic.vercel.app";
 const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]"]);

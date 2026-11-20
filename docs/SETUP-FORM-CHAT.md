@@ -139,6 +139,8 @@ To prove the tests themselves work without any account, run the local stubs:
 
 ### Running the tests
 
+Policy: For now the whole Vercel project (Preview AND Production deployments, incl. kerimsmailbegovic.vercel.app) is the dev environment: both use the dev bot + test inbox via *_OVERRIDE vars. Production = the real domain kerimsmailbegovic.ba only, once it goes live; then remove the *_OVERRIDE vars from Vercel Production and move kerimsmailbegovic.vercel.app into PROD_HOSTS.
+
 | Command | What it does | Sends anything real? |
 |---|---|---|
 | `npm test` | unit + component + integration (vitest), then all Playwright specs | no; `.int` specs and real-send specs skip without `INT_SEND` |
