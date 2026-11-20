@@ -14,10 +14,10 @@ export function escapeHtml(s: string) {
   return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 }
 
-/** Telegram HTML body for one citizen message. */
-export function telegramText(r: ChatRecord): string {
+/** Telegram HTML body for one citizen message; test mode (dev bot) prefixes "[TEST] ". */
+export function telegramText(r: ChatRecord, test = false): string {
   return [
-    `<b>${escapeHtml(r.kind)}</b>`,
+    `${test ? "[TEST] " : ""}<b>${escapeHtml(r.kind)}</b>`,
     "",
     `<b>${LABEL.name}:</b> ${escapeHtml(r.name)}`,
     `<b>${LABEL.contact}:</b> ${escapeHtml(r.contact)}`,

@@ -4,6 +4,7 @@ import path from "node:path";
 import { clientIp, isAllowedOrigin, readCappedJson } from "@/lib/chat/guards";
 import { MAX_MESSAGE_CHARS, MIN_MESSAGE_CHARS } from "@/lib/chat/limits";
 import { slackBlocks, telegramText } from "@/lib/chat/format";
+import { resolveTelegram, type TelegramConfig } from "@/lib/chat/telegram-env";
 import { checkRateLimit } from "@/lib/ratelimit";
 
 /* ============================================================================
@@ -13,8 +14,9 @@ import { checkRateLimit } from "@/lib/ratelimit";
    whichever channel is configured, in this order:
 
      1. SLACK_WEBHOOK_URL     — Slack incoming webhook
-     2. TELEGRAM_BOT_TOKEN
-        + TELEGRAM_CHAT_ID    — Telegram bot -> Kerim's phone
+     2. Telegram bot, chosen by resolveTelegram (lib/chat/telegram-env.ts):
+        TELEGRAM_BOT_TOKEN_OVERRIDE + TELEGRAM_CHAT_ID_OVERRIDE (dev bot,
+        "[TEST] " prefix) wins over TELEGRAM_BOT_TOKEN + TELEGRAM_CHAT_ID
      3. local JSONL file      — development only, so the UI can be exercised
                                 without credentials. Never used in production.
 
@@ -119,9 +121,8 @@ async function deliver(record: Record<string, string>): Promise<NextResponse> {
   const slack = process.env.SLACK_WEBHOOK_URL;
   if (slack) return sent(await sendSlack(slack, record));
 
-  const tgToken = process.env.TELEGRAM_BOT_TOKEN;
-  const tgChat = process.env.TELEGRAM_CHAT_ID;
-  if (tgToken && tgChat) return sent(await sendTelegram(tgToken, tgChat, record));
+  const tg = resolveTelegram(process.env);
+  if (tg) return sent(await sendTelegram(tg, record));
 
   /* Dev-only local file fallback. */
   if (process.env.NODE_ENV !== "production") {
@@ -195,11 +196,10 @@ async function sendSlack(webhook: string, r: Record<string, string>) {
 /* ------------------------------------------------------------- Telegram --- */
 
 async function sendTelegram(
-  token: string,
-  chatId: string,
+  { token, chatId, test }: TelegramConfig,
   r: Record<string, string>
 ) {
-  const text = telegramText(r);
+  const text = telegramText(r, test);
 
   try {
     const res = await fetch(
