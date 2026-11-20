@@ -1,13 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { allowLocal, call, canSend, endpoints, env, need, postJson, title, TEST_TAG } from "./_env";
+import { allowLocal, call, canSend, endpoints, need, postJson, sendAllowed, telegramBot, title, TEST_TAG, type Gate } from "./_env";
 
 /* The chat relay (app/api/chat/route.ts) sends to Slack first, else Telegram.
    These tests check each channel directly, then the site's own route. */
 
 const gSlackUrl = need("SLACK_WEBHOOK_URL");
 const gSlackSend = canSend("SLACK_WEBHOOK_URL");
-const gTgToken = need("TELEGRAM_BOT_TOKEN");
-const gTgSend = canSend("TELEGRAM_BOT_TOKEN", "TELEGRAM_CHAT_ID");
+/* Telegram: the override pair (dev bot) wins over the production pair, as on the site. */
+const tg = telegramBot();
+const gTgToken: Gate = tg ? { skip: false, reason: "" } : { skip: true, reason: "needs TELEGRAM_BOT_TOKEN + TELEGRAM_CHAT_ID (or the _OVERRIDE pair)" };
+const gTgSend: Gate = gTgToken.skip ? gTgToken : sendAllowed() ? gTgToken : { skip: true, reason: "sends a real message, needs INT_SEND=1" };
 const gRoute = canSend("CHAT_BASE_URL");
 const gRouteRefuse = need("CHAT_BASE_URL");
 
@@ -30,13 +32,13 @@ describe("Slack", () => {
 
 describe("Telegram", () => {
   it.skipIf(gTgToken.skip)(title("I1.05", "bot token valid (getMe)", gTgToken), async () => {
-    const res = await call(`${endpoints.telegram()}/bot${env("TELEGRAM_BOT_TOKEN")}/getMe`);
+    const res = await call(`${endpoints.telegram()}/bot${tg!.token}/getMe`);
     expect(res.json?.ok, `Telegram getMe answered HTTP ${res.status}: ${res.json?.description ?? res.text.slice(0, 80)}`).toBe(true);
   });
 
   it.skipIf(gTgSend.skip)(title("I1.06", "delivers a test message", gTgSend), async () => {
-    const res = await postJson(`${endpoints.telegram()}/bot${env("TELEGRAM_BOT_TOKEN")}/sendMessage`, {
-      chat_id: env("TELEGRAM_CHAT_ID"),
+    const res = await postJson(`${endpoints.telegram()}/bot${tg!.token}/sendMessage`, {
+      chat_id: tg!.chatId,
       text: `${TEST_TAG} Telegram delivery check. No action needed.`,
     });
     expect(res.json?.ok, `Telegram sendMessage answered HTTP ${res.status}: ${res.json?.description ?? res.text.slice(0, 80)}`).toBe(true);

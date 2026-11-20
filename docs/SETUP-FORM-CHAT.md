@@ -73,8 +73,31 @@ Telegram when it is not.
 3. Get the chat id: open `https://api.telegram.org/bot<TOKEN>/getUpdates` in a
    browser (replace `<TOKEN>`), find `"chat":{"id":...}` and copy that number.
    Set it as `TELEGRAM_CHAT_ID`. Group ids are negative numbers; keep the minus.
-4. Both are server-only variables, in Vercel (Production + Preview). Never use
-   `NEXT_PUBLIC_`.
+4. Both are server-only variables. Never use `NEXT_PUBLIC_`.
+
+### Two bots: production and dev
+
+Production uses @kerrimbot. Vercel Preview and local development use a separate
+dev bot (create a second one with @BotFather). The bot is chosen only by
+environment variables, like the form key (default plus override):
+
+| variable | Production (Vercel Production) | Dev (Vercel Preview + local) |
+|---|---|---|
+| `TELEGRAM_BOT_TOKEN` | @kerrimbot token | unset |
+| `TELEGRAM_CHAT_ID` | Kerim's chat id | unset |
+| `TELEGRAM_BOT_TOKEN_OVERRIDE` | unset | dev bot token |
+| `TELEGRAM_CHAT_ID_OVERRIDE` | unset | dev chat id |
+
+Rule: if `TELEGRAM_BOT_TOKEN_OVERRIDE` is non-empty, the override pair is used
+(token plus `TELEGRAM_CHAT_ID_OVERRIDE`) and every message starts with
+`[TEST] `. If the override chat id is empty, Telegram counts as not configured:
+the dev token is never combined with the production chat id. Otherwise, with
+both `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID` set, the production pair is used
+with no prefix. With neither, Telegram is not configured.
+
+Never put the production token in Preview/Development or in `.env.local`.
+The production token reference file `.env.vercel-production` exists locally and
+is git-ignored; never print or commit its content.
 
 ## 4. Upstash (rate limit for the chat)
 

@@ -10,6 +10,7 @@
 
 import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+import { resolveTelegram } from "../../lib/chat/telegram-env";
 
 const envFile = fileURLToPath(new URL("../../.env.int", import.meta.url));
 if (existsSync(envFile)) process.loadEnvFile(envFile);
@@ -58,6 +59,12 @@ export const endpoints = {
 /** Loopback URLs are accepted by the format checks only when INT_ALLOW_LOCAL=1. */
 export function allowLocal(): boolean {
   return env("INT_ALLOW_LOCAL") === "1";
+}
+
+/** The Telegram bot the site would use with the current environment
+    (override pair = dev bot, else the production pair), or null. */
+export function telegramBot() {
+  return resolveTelegram(process.env);
 }
 
 /** Every message sent by these tests starts with this marker. */
