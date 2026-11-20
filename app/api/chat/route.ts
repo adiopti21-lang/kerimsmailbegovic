@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { appendFile, mkdir } from "node:fs/promises";
 import path from "node:path";
+import { checkRateLimit } from "@/lib/ratelimit";
 
 /* ============================================================================
    CITIZEN MESSAGE RELAY
@@ -35,75 +36,59 @@ type Payload = {
   website?: string;
 };
 
-/* ---------------------------------------------------------------------------
-   RATE LIMITING — two tiers.
+/* Rate limiting lives in lib/ratelimit.ts: 5 per minute and 10 per 24 hours
+   per client, in Upstash when configured, in memory otherwise. This endpoint
+   is the QUICK channel; formal initiatives go through the form
+   (components/InicijativaForm.tsx), which has its own path. */
 
-   A burst limit alone does not bound anything: 5/minute still permits 7200
-   messages a day. Since a human reads every one of these, the daily cap is
-   the limit that actually matters; the burst tier only stops a fast script.
+const MAX_BODY_BYTES = 16_384;
 
-     burst       5 / minute       blunt anti-script
-     daily      10 / 24h          total messages from one address
+const ALLOWED_ORIGINS_BUILTIN = [
+  "https://kerimsmailbegovic.ba",
+  "https://www.kerimsmailbegovic.ba",
+];
 
-   This endpoint is the QUICK channel (day-to-day questions). Formal
-   initiatives go through the form (components/InicijativaForm.tsx), which has
-   its own path and is not rate-limited here.
-
-   In-memory, so it resets on redeploy. Acceptable at this size and honest
-   about it; on a serverless host each instance keeps its own counters, which
-   weakens but does not remove the bound. Move to Redis/Upstash keyed the same
-   way when this goes to production — see CHATBOT.md.
-   ------------------------------------------------------------------------ */
-
-const MINUTE = 60_000;
-const DAY = 24 * 60 * 60_000;
-
-const LIMITS = {
-  burst: { windowMs: MINUTE, max: 5 },
-  daily: { windowMs: DAY, max: 10 },
-};
-
-type Bucket = { all: number[] };
-const BUCKETS = new Map<string, Bucket>();
-
-/* Without pruning this Map is an unbounded memory leak — every address that
-   ever posted would be retained for the life of the process. */
-function prune(now: number) {
-  for (const [ip, b] of BUCKETS) {
-    b.all = b.all.filter((t) => now - t < LIMITS.daily.windowMs);
-    if (!b.all.length) BUCKETS.delete(ip);
+function allowedOrigins(): Set<string> {
+  const set = new Set(ALLOWED_ORIGINS_BUILTIN);
+  for (const o of (process.env.ALLOWED_ORIGINS ?? "").split(",")) {
+    const v = o.trim().replace(/\/+$/, "");
+    if (v) set.add(v);
   }
+  if (process.env.NODE_ENV !== "production") set.add("http://localhost:3002");
+  return set;
 }
 
-type LimitVerdict = { ok: true } | { ok: false; error: string; retryAfter: number };
+/* Only headers the hosting platform sets itself are trusted. X-Forwarded-For
+   is client-appendable, so a caller could rotate it to dodge the limit. */
+function clientIp(req: NextRequest): string {
+  return (
+    req.headers.get("x-real-ip")?.trim() ||
+    req.headers.get("x-vercel-forwarded-for")?.split(",")[0]?.trim() ||
+    "unknown"
+  );
+}
 
-function checkAndRecord(ip: string): LimitVerdict {
-  const now = Date.now();
-  prune(now);
+function errMsg(err: unknown) {
+  return err instanceof Error ? err.message : String(err);
+}
 
-  const b = BUCKETS.get(ip) ?? { all: [] };
-
-  const inBurst = b.all.filter((t) => now - t < LIMITS.burst.windowMs);
-  if (inBurst.length >= LIMITS.burst.max) {
-    return {
-      ok: false,
-      error: "Previše poruka u kratkom vremenu. Pokušajte za minutu.",
-      retryAfter: 60,
-    };
+/** Reads the request body as text, giving up (null) once it exceeds `max` bytes. */
+async function readCapped(req: NextRequest, max: number): Promise<string | null> {
+  if (!req.body) return "";
+  const reader = req.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    total += value.byteLength;
+    if (total > max) {
+      await reader.cancel().catch(() => {});
+      return null;
+    }
+    chunks.push(value);
   }
-
-  if (b.all.length >= LIMITS.daily.max) {
-    return {
-      ok: false,
-      error:
-        "Dostigli ste dnevni limit poruka. Pokušajte ponovo sutra ili nazovite ured Općine.",
-      retryAfter: 3600,
-    };
-  }
-
-  b.all.push(now);
-  BUCKETS.set(ip, b);
-  return { ok: true };
+  return Buffer.concat(chunks).toString("utf8");
 }
 
 function clean(v: unknown, max: number) {
@@ -111,9 +96,30 @@ function clean(v: unknown, max: number) {
 }
 
 export async function POST(req: NextRequest) {
+  const reqOrigin = req.headers.get("origin");
+  if (!reqOrigin || !allowedOrigins().has(reqOrigin)) {
+    return NextResponse.json({ error: "Zahtjev nije dozvoljen." }, { status: 403 });
+  }
+
+  const ctype = (req.headers.get("content-type") ?? "").split(";")[0].trim().toLowerCase();
+  if (ctype !== "application/json") {
+    return NextResponse.json({ error: "Neispravan zahtjev." }, { status: 415 });
+  }
+
+  const tooLarge = () =>
+    NextResponse.json({ error: "Poruka je preduga." }, { status: 413 });
+
+  const declared = Number(req.headers.get("content-length"));
+  if (Number.isFinite(declared) && declared > MAX_BODY_BYTES) return tooLarge();
+
+  const text = await readCapped(req, MAX_BODY_BYTES);
+  if (text === null) return tooLarge();
+
   let body: Payload;
   try {
-    body = await req.json();
+    const parsed: unknown = JSON.parse(text);
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error("not an object");
+    body = parsed as Payload;
   } catch {
     return NextResponse.json({ error: "Neispravan zahtjev." }, { status: 400 });
   }
@@ -123,10 +129,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ ok: true });
   }
 
-  const ip =
-    req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
-    req.headers.get("x-real-ip") ||
-    "local";
+  const ip = clientIp(req);
 
   const name = clean(body.name, 120);
   const contact = clean(body.contact, 160);
@@ -139,8 +142,13 @@ export async function POST(req: NextRequest) {
   if (message.length < 5) {
     return NextResponse.json({ error: "Poruka je prekratka." }, { status: 400 });
   }
+  /* clean() truncates, so an over-long message has to be refused on the raw
+     value or it would be silently cut to 4000 characters and relayed. */
+  if (typeof body.message === "string" && body.message.trim().length > 4000) {
+    return NextResponse.json({ error: "Poruka je preduga." }, { status: 400 });
+  }
 
-  const verdict = checkAndRecord(ip);
+  const verdict = await checkRateLimit(ip);
   if (!verdict.ok) {
     return NextResponse.json(
       { error: verdict.error },
@@ -250,9 +258,10 @@ async function sendSlack(webhook: string, r: Record<string, string>) {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload),
     });
+    if (!res.ok) console.error("[chat] Slack delivery failed:", `HTTP ${res.status}`);
     return res.ok;
   } catch (err) {
-    console.error("[chat] Slack delivery failed:", err);
+    console.error("[chat] Slack delivery failed:", errMsg(err));
     return false;
   }
 }
@@ -297,9 +306,10 @@ async function sendTelegram(
         }),
       }
     );
+    if (!res.ok) console.error("[chat] Telegram delivery failed:", `HTTP ${res.status}`);
     return res.ok;
   } catch (err) {
-    console.error("[chat] Telegram delivery failed:", err);
+    console.error("[chat] Telegram delivery failed:", errMsg(err));
     return false;
   }
 }
