@@ -1,7 +1,6 @@
 import { describe, test, expect } from "vitest";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
-// @ts-expect-error plain ESM module without type declarations
 import { buildCsp, securityHeaders } from "../../lib/security-headers.mjs";
 
 /* Frozen CSP contract (REQS.md). Order-insensitive directive comparison. */
