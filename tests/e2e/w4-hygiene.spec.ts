@@ -2,10 +2,9 @@ import { test, expect } from "@playwright/test";
 import { execSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { evidence, shot } from "./_helpers";
+import { trackedFiles, trackedJunk, missingVercelIgnores, REQUIRED_VERCELIGNORE } from "../../scripts/check-repo-hygiene.mjs";
 
 /* W4 Repo + upload hygiene: git + filesystem only, no server. */
-
-const JUNK_RE = "__pycache__|\\.pyc$|\\.coverage$|coverage-.*\\.json$";
 
 /** The four files that were tracked and are now removed from the index (kept on disk). */
 const UNTRACKED = [
@@ -18,12 +17,12 @@ const UNTRACKED = [
 const sh = (cmd: string) => execSync(cmd, { encoding: "utf8" });
 
 test("W4.01 tracks no python caches or coverage files", async ({ page }, testInfo) => {
-  const cmd = `git ls-files .claude | grep -E '${JUNK_RE}'`;
+  const cmd = "git ls-files (whole repo) | trackedJunk";
   let out = "";
-  try { out = sh(`${cmd} || true`).trim(); } catch (e) { out = String(e); }
+  try { out = trackedJunk(trackedFiles(".")).join("\n"); } catch (e) { out = String(e); }
   const ok = out === "";
   await evidence(page, {
-    id: "W4.01", title: "git ls-files .claude has no caches / coverage files", ok,
+    id: "W4.01", title: "git ls-files has no caches / coverage files", ok,
     rows: [["command", cmd], ["output", out || "(empty)"]],
   });
   await shot(page, testInfo);
@@ -61,9 +60,7 @@ test("W4.03 ignores them going forward", async ({ page }, testInfo) => {
 test("W4.04 excludes local artefacts from Vercel uploads", async ({ page }, testInfo) => {
   const exists = existsSync(".vercelignore");
   const text = exists ? readFileSync(".vercelignore", "utf8") : "";
-  const lines = text.split("\n").map((l) => l.trim());
-  const need = [".messages/", ".dev.log", ".shots/", "scripts/shots/", ".claude/"];
-  const missing = need.filter((n) => !lines.includes(n));
+  const missing = missingVercelIgnores(exists ? text : null, REQUIRED_VERCELIGNORE);
   await evidence(page, {
     id: "W4.04", title: ".vercelignore lists local artefacts", ok: exists && missing.length === 0,
     rows: [["command", "cat .vercelignore"], ["output", exists ? text.trim() : "(file missing)"], ["missing", missing.join(", ") || "(none)"]],
