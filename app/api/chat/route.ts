@@ -1,6 +1,7 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextResponse } from "next/server";
 import { appendFile, mkdir } from "node:fs/promises";
 import path from "node:path";
+import { clientIp, isAllowedOrigin, readCappedJson } from "@/lib/chat/guards";
 import { checkRateLimit } from "@/lib/ratelimit";
 
 /* ============================================================================
@@ -43,93 +44,35 @@ type Payload = {
 
 const MAX_BODY_BYTES = 16_384;
 
-const ALLOWED_ORIGINS_BUILTIN = [
-  "https://kerimsmailbegovic.ba",
-  "https://www.kerimsmailbegovic.ba",
-];
-
-function allowedOrigins(): Set<string> {
-  const set = new Set(ALLOWED_ORIGINS_BUILTIN);
-  for (const o of (process.env.ALLOWED_ORIGINS ?? "").split(",")) {
-    const v = o.trim().replace(/\/+$/, "");
-    if (v) set.add(v);
-  }
-  if (process.env.NODE_ENV !== "production") set.add("http://localhost:3002");
-  return set;
-}
-
-/* Only headers the hosting platform sets itself are trusted. X-Forwarded-For
-   is client-appendable, so a caller could rotate it to dodge the limit. */
-function clientIp(req: NextRequest): string {
-  return (
-    req.headers.get("x-real-ip")?.trim() ||
-    req.headers.get("x-vercel-forwarded-for")?.split(",")[0]?.trim() ||
-    "unknown"
-  );
-}
-
 function errMsg(err: unknown) {
   return err instanceof Error ? err.message : String(err);
-}
-
-/** Reads the request body as text, giving up (null) once it exceeds `max` bytes. */
-async function readCapped(req: NextRequest, max: number): Promise<string | null> {
-  if (!req.body) return "";
-  const reader = req.body.getReader();
-  const chunks: Uint8Array[] = [];
-  let total = 0;
-  for (;;) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    total += value.byteLength;
-    if (total > max) {
-      await reader.cancel().catch(() => {});
-      return null;
-    }
-    chunks.push(value);
-  }
-  return Buffer.concat(chunks).toString("utf8");
 }
 
 function clean(v: unknown, max: number) {
   return typeof v === "string" ? v.trim().slice(0, max) : "";
 }
 
-export async function POST(req: NextRequest) {
-  const reqOrigin = req.headers.get("origin");
-  if (!reqOrigin || !allowedOrigins().has(reqOrigin)) {
+export async function POST(req: Request) {
+  if (!isAllowedOrigin(req.headers.get("origin"), process.env)) {
     return NextResponse.json({ error: "Zahtjev nije dozvoljen." }, { status: 403 });
   }
 
-  const ctype = (req.headers.get("content-type") ?? "").split(";")[0].trim().toLowerCase();
-  if (ctype !== "application/json") {
-    return NextResponse.json({ error: "Neispravan zahtjev." }, { status: 415 });
+  const read = await readCappedJson(req, MAX_BODY_BYTES);
+  if (!read.ok) {
+    const error = read.status === 413 ? "Poruka je preduga." : "Neispravan zahtjev.";
+    return NextResponse.json({ error }, { status: read.status });
   }
-
-  const tooLarge = () =>
-    NextResponse.json({ error: "Poruka je preduga." }, { status: 413 });
-
-  const declared = Number(req.headers.get("content-length"));
-  if (Number.isFinite(declared) && declared > MAX_BODY_BYTES) return tooLarge();
-
-  const text = await readCapped(req, MAX_BODY_BYTES);
-  if (text === null) return tooLarge();
-
-  let body: Payload;
-  try {
-    const parsed: unknown = JSON.parse(text);
-    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error("not an object");
-    body = parsed as Payload;
-  } catch {
+  if (!read.value || typeof read.value !== "object" || Array.isArray(read.value)) {
     return NextResponse.json({ error: "Neispravan zahtjev." }, { status: 400 });
   }
+  const body = read.value as Payload;
 
   /* Silently accept and discard bot submissions — no signal to the spammer. */
   if (clean(body.website, 200)) {
     return NextResponse.json({ ok: true });
   }
 
-  const ip = clientIp(req);
+  const ip = clientIp(req.headers);
 
   const name = clean(body.name, 120);
   const contact = clean(body.contact, 160);
@@ -149,7 +92,7 @@ export async function POST(req: NextRequest) {
   }
 
   const verdict = await checkRateLimit(ip);
-  if (!verdict.ok) {
+  if (!verdict.allowed) {
     return NextResponse.json(
       { error: verdict.error },
       { status: 429, headers: { "Retry-After": String(verdict.retryAfter) } }

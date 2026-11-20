@@ -143,11 +143,11 @@ describe("readCappedJson", () => {
   });
 
   it("counts bytes, not characters", async () => {
-    const body = JSON.stringify({ s: "č".repeat(40) }); // 40 chars, 80 bytes + 8 framing
-    expect(body.length).toBeLessThan(MAX);
-    expect(new TextEncoder().encode(body).length).toBeGreaterThan(MAX - 10);
-    expect((await readCappedJson(post(body), 90)).ok).toBe(false);
-    expect((await readCappedJson(post(body), 120)).ok).toBe(true);
+    const body = JSON.stringify({ s: "č".repeat(40) }); // 48 chars, 88 bytes
+    expect(body.length).toBeLessThan(80);
+    expect(new TextEncoder().encode(body).length).toBe(88);
+    expect((await readCappedJson(post(body), 80)).ok).toBe(false);
+    expect((await readCappedJson(post(body), 88)).ok).toBe(true);
   });
 
   it("returns 400 for malformed JSON and for an empty body", async () => {
