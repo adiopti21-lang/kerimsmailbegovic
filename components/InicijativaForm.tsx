@@ -72,6 +72,26 @@ function Field({
   );
 }
 
+/** The trimmed text fields of the form, as the pure payload logic expects them. */
+function readFields(f: FormData): FormFields {
+  const get = (k: string) => String(f.get(k) ?? "").trim();
+  return {
+    tip: get("tip"),
+    ime: get("ime"),
+    email: get("email"),
+    telefon: get("telefon"),
+    adresa: get("adresa"),
+    naslov: get("naslov"),
+    kategorija: get("kategorija"),
+    lokacija: get("lokacija"),
+    opis: get("opis"),
+    prijedlog: get("prijedlog"),
+    obrazlozenje: get("obrazlozenje"),
+    consent: Boolean(f.get("gdpr")),
+    captcha: get("h-captcha-response"),
+  };
+}
+
 export default function InicijativaForm() {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
@@ -91,7 +111,6 @@ export default function InicijativaForm() {
     if (!formKey) return;
 
     const f = new FormData(e.currentTarget);
-    const get = (k: string) => String(f.get(k) ?? "").trim();
 
     /* Reference number: ties a later e-mail attachment to this submission
        (generated before the honeypot check so a bot sees the same success page). */
@@ -104,21 +123,7 @@ export default function InicijativaForm() {
       return;
     }
 
-    const fields: FormFields = {
-      tip: get("tip"),
-      ime: get("ime"),
-      email: get("email"),
-      telefon: get("telefon"),
-      adresa: get("adresa"),
-      naslov: get("naslov"),
-      kategorija: get("kategorija"),
-      lokacija: get("lokacija"),
-      opis: get("opis"),
-      prijedlog: get("prijedlog"),
-      obrazlozenje: get("obrazlozenje"),
-      consent: Boolean(f.get("gdpr")),
-      captcha: get("h-captcha-response"),
-    };
+    const fields = readFields(f);
     const errors = validate(fields);
     if (errors.includes("consent")) return setConsentError(true);
     if (errors.includes("captcha")) return setCaptchaError(true);
