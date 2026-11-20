@@ -177,17 +177,17 @@ Test: `BASE_URL=https://<preview>.vercel.app node --test tests/root.test.mjs`. R
 
 ```
 default-src 'self';
-script-src 'self' 'unsafe-inline' https://web3forms.com https://js.hcaptcha.com https://*.hcaptcha.com;
-style-src 'self' 'unsafe-inline' https://*.hcaptcha.com;
+script-src 'self' 'unsafe-inline' https://web3forms.com https://js.hcaptcha.com https://hcaptcha.com https://*.hcaptcha.com;
+style-src 'self' 'unsafe-inline' https://hcaptcha.com https://*.hcaptcha.com;
 img-src 'self' data: blob: https://*.hcaptcha.com;
 font-src 'self' data:;
-connect-src 'self' https://api.web3forms.com https://*.hcaptcha.com;
-frame-src https://*.hcaptcha.com;
+connect-src 'self' https://api.web3forms.com https://hcaptcha.com https://*.hcaptcha.com;
+frame-src https://hcaptcha.com https://*.hcaptcha.com;
 worker-src 'self' blob:;
 form-action 'self' https://api.web3forms.com;
 frame-ancestors 'none'; base-uri 'self'; object-src 'none'
 ```
-Development adds `'unsafe-eval'` to `script-src`.
+Development adds `'unsafe-eval'` to `script-src` and uses `frame-ancestors 'self'` + `X-Frame-Options: SAMEORIGIN` (so `/preview` can frame `/`); `/preview` returns 404 in production.
 
 ## New env vars (README section written at integration)
 
