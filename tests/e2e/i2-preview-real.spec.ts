@@ -42,40 +42,8 @@ test.describe("I2 preview real sends", () => {
     );
   });
 
-  test("I2.01 preview form submit reaches Web3Forms", async ({ page }, testInfo) => {
-    await page.waitForSelector("#kontakt", { state: "attached" });
-    await page.evaluate(() => window.dispatchEvent(new Event("open-initiative-form")));
-    const form = page.locator("#inicijativa-forma form");
-    await form.waitFor({ state: "visible" });
-    test.skip(
-      (await page.locator('iframe[src*="hcaptcha"], .h-captcha, [data-hcaptcha]').count()) > 0,
-      "captcha enabled",
-    );
-    await form.locator("#if-ime").fill("[TEST] Provjera isporuke");
-    await form.locator("#if-email").fill("test@example.com");
-    await form.locator("#if-tel").fill("000000");
-    await form.locator("#if-adresa").fill("[TEST] adresa");
-    await form.locator("#if-naslov").fill("[TEST] Provjera isporuke formulara (preview)");
-    await form.locator("#if-kat").selectOption({ index: 1 });
-    await form.locator("#if-lok").fill("[TEST] lokacija");
-    await form.locator("#if-opis").fill("[TEST] Automatska provjera. Nije potrebna radnja.");
-    await form.locator("#if-prij").fill("[TEST] Automatska provjera. Nije potrebna radnja.");
-    await form.locator('input[name="gdpr"]').check();
-    await mark(page, "#inicijativa-forma form", "I2.01 filled with [TEST] data");
-    await shotI2(page, testInfo, "I2.01", "filled");
-
-    const responseP = page.waitForResponse(
-      (r) => r.url().includes("api.web3forms.com") && r.request().method() === "POST",
-      { timeout: 45_000 },
-    );
-    await form.locator('button[type="submit"]').click();
-    const response = await responseP;
-    const data = (await response.json().catch(() => null)) as { success?: boolean; message?: string } | null;
-    expect(data?.success, `Web3Forms answered HTTP ${response.status()}: ${data?.message ?? "(no message)"}`).toBe(true);
-    await page.waitForURL(/\/hvala\?ref=INI-\d{6}-[A-Z2-9]{4}$/, { timeout: 15_000 });
-    await mark(page, "main, section", `landed on ${new URL(page.url()).search}`);
-    await shotI2(page, testInfo, "I2.01", "thanks");
-  });
+  /* The form always requires a human-solved hCaptcha, so its real submit is checked by hand,
+     not here. Chat paths below need no captcha. */
 
   test("I2.02 preview chat message reaches the dev bot", async ({ page }, testInfo) => {
     await page.getByRole("button", { name: "Pitajte Kerima" }).dispatchEvent("click");

@@ -19,7 +19,6 @@ try {
 '
 
 npx vitest run --project int
-npx playwright test tests/e2e/i1-form-real.spec.ts
 if [ -n "${PREVIEW_URL:-}" ] && [ -f tests/e2e/i2-preview-real.spec.ts ]; then
   npx playwright test tests/e2e/i2-preview-real.spec.ts
 fi

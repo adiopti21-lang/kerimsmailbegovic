@@ -30,7 +30,7 @@ never pretends to deliver. An empty override means the default key is used.
 | Phase | Key used | Where set | Who acts |
 |---|---|---|---|
 | Now (temporary) | `..._KEY_OVERRIDE`, a key created for `adi.opti21@gmail.com`, so every submission lands there marked "[TEST]" | Vercel, Production + Preview, and/or `.env.local` | site owner creates the key and sets the override |
-| Final (once the real domain is bought) | `..._KEY`, a key created for Kerim's own mailbox | Vercel (and `.env.local`); delete `..._KEY_OVERRIDE`; redeploy | Kerim creates the key (Web3Forms e-mails the key to that address, so he must do it or forward it); site owner sets the default, deletes the override, redeploys, re-runs I1.09 |
+| Final (once the real domain is bought) | `..._KEY`, a key created for Kerim's own mailbox | Vercel (and `.env.local`); delete `..._KEY_OVERRIDE`; redeploy | Kerim creates the key (Web3Forms e-mails the key to that address, so he must do it or forward it); site owner sets the default, deletes the override, redeploys, submits the form once by hand (captcha) |
 
 ## 1. Web3Forms (initiative form to e-mail)
 
@@ -49,7 +49,7 @@ never pretends to deliver. An empty override means the default key is used.
 5. Find out whether your plan allows server-side submissions. The site posts from
    the browser, so it does not need them, but test I1.02 posts from a server.
    If it fails with "SETUP FINDING", the plan does not allow it. That is not a
-   site problem; I1.09 (real browser) is the proof that matters.
+   site problem; a manual browser submit (captcha solved by hand) is the proof that matters.
 6. Redeploy: the key is baked in at build time, so a changed value needs a new build.
 
 ## 2. Slack (chat to a channel)
@@ -130,9 +130,9 @@ chat message through the site):
 
     INT_SEND=1 CHAT_BASE_URL=https://your-preview.vercel.app npx vitest run --project int
 
-Real browser submit of the form (builds the site with your key, sends one `[TEST]` e-mail; either variable works, the override wins):
-
-    INT_SEND=1 NEXT_PUBLIC_WEB3FORMS_KEY_OVERRIDE=<key> npx playwright test tests/e2e/i1-form-real.spec.ts
+The form itself always requires a human-solved hCaptcha, so a real form submit is
+checked by hand: open the preview, fill the form with `[TEST]` data, solve the
+captcha, submit, and confirm the e-mail arrived. There is no automated real-submit test.
 
 To prove the tests themselves work without any account, run the local stubs:
 `node tests/int/selfcheck.mjs` (also `fail` and `plan` as arguments).
@@ -163,13 +163,12 @@ is a failure, never a silent skip.
 | Test | If it fails |
 |---|---|
 | I1.01 key looks valid (tests `WEB3FORMS_KEY`, else the override, else the default) | the key is not a UUID: copy it again from the e-mail Web3Forms sent |
-| I1.02 submits a test initiative | key rejected or wrong; "SETUP FINDING" means the plan does not allow server-side submissions (expected on free plans; rely on I1.09) |
+| I1.02 submits a test initiative | key rejected or wrong; "SETUP FINDING" means the plan does not allow server-side submissions (expected on free plans; rely on a manual browser submit) |
 | I1.03 Slack webhook URL format | `SLACK_WEBHOOK_URL` is not a `https://hooks.slack.com/services/...` URL |
 | I1.04 Slack accepts a test message | webhook revoked or the app removed from the channel; create a new webhook |
 | I1.05 Telegram bot token valid | token mistyped or revoked; ask @BotFather |
 | I1.06 Telegram delivers | the bot has not been started in that chat, or the chat id is wrong |
 | I1.07 site route delivers end to end | 403: the site's address is not in `ALLOWED_ORIGINS`; 429: rate limit; 502/503: no working Slack or Telegram on that deployment |
 | I1.08 route refuses cross-site | the origin check is not working: treat as a security problem |
-| I1.09 real form submit | the form did not reach Web3Forms or the page did not land on `/hvala?ref=INI-...`; skipped with a captcha reason when hCaptcha is on (use a key with captcha off for this run, or submit by hand) |
 
 Messages sent by these tests start with `[TEST]` and contain no personal data.
