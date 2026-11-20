@@ -1,10 +1,9 @@
 // Dependency policy checks. Pure functions below; CLI at the bottom.
 //   node scripts/check-deps.mjs [--root <dir>] [--allowed <file>] [--audit]
 // Prints a table and exits 1 on any violation.
-import { readFileSync, existsSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { join, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
 
 export const MAJORS = { next: 15, react: 19, "react-dom": 19 };
 export const MIN_VERSIONS = { postcss: "8.5.23" };
@@ -52,6 +51,7 @@ export function compareVersions(a, b) {
   return 0;
 }
 
+/** @param {any} lock @param {Record<string, number>} [majors] */
 export function checkMajors(lock, majors = MAJORS) {
   const rows = Object.entries(majors).map(([name, major]) => {
     const version = lock.packages?.[`node_modules/${name}`]?.version ?? null;
@@ -92,7 +92,7 @@ function runAudit(cwd) {
 
 function cli(argv) {
   const arg = (flag) => (argv.includes(flag) ? argv[argv.indexOf(flag) + 1] : undefined);
-  const here = resolve(fileURLToPath(import.meta.url), "..", "..");
+  const here = resolve(process.argv[1], "..", "..");
   const root = resolve(arg("--root") ?? here);
   const allowedPath = resolve(arg("--allowed") ?? join(here, "tests/fixtures/allowed-deps.json"));
   const pkg = JSON.parse(readFileSync(join(root, "package.json"), "utf8"));
@@ -116,4 +116,5 @@ function cli(argv) {
   return rows.every((r) => r[1]) ? 0 : 1;
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) process.exit(cli(process.argv.slice(2)));
+// No import.meta here: Playwright loads this file through its CommonJS transform.
+if (process.argv[1] && /check-deps\.mjs$/.test(process.argv[1])) process.exit(cli(process.argv.slice(2)));
