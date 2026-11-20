@@ -13,7 +13,9 @@ Ovaj dokument ima dva dijela: prvi je tehnički, drugi je za čitaoca koji nije 
 - Dugme "Predložite inicijativu" u sekciji Kontakt otvara formu: vrsta podnosioca, kontakt, adresa, kategorija, lokacija, problem, prijedlog, opcionalno obrazloženje, GDPR saglasnost.
 - Nema API rute. Forma šalje podatke direktno iz browsera na `api.web3forms.com`.
 - Polja se slažu u fiksnom redoslijedu (taj redoslijed je ujedno i šablon e-maila). Referentni broj `INI-YYMMDD-XXXX` generiše se preko `crypto.getRandomValues`.
-- Uspjeh vodi na `/hvala?ref=...`. Honeypot polje `botcheck` je vizuelno sakriveno.
+- Uspjeh vodi na `/hvala?ref=...`. Honeypot polje `botcheck` je vizuelno sakriveno; uz njega radi hCaptcha preko Web3Forms skripte (captcha se mora uključiti i u Web3Forms dashboardu, to radi vlasnik).
+- Ključ forme dolazi iz `NEXT_PUBLIC_WEB3FORMS_KEY`; ako je postavljen `NEXT_PUBLIC_WEB3FORMS_KEY_OVERRIDE` (nije prazan), on ima prednost i naslov poruke dobija prefiks "[TEST]". Ako nijedan nije postavljen, forma piše "nije dostupno" i slanje je onemogućeno (`resolveFormKey` u `lib/inicijativa/payload.ts`).
+- GDPR saglasnost je pravi checkbox (vrijednost Da/Ne); slanje je blokirano u JS-u dok nije označen.
 - Prilozi su isključeni flagom `ATTACHMENTS_ENABLED = false`.
 
 ### 2. Stranica `/hvala` (`app/hvala/page.tsx`)
@@ -33,7 +35,9 @@ Ovaj dokument ima dva dijela: prvi je tehnički, drugi je za čitaoca koji nije 
 - Uklonjeni su mod `initiative`, ograničenje 1 poruka mjesečno, i minimum od 40 znakova.
 - Ostaju limiti: 5 poruka u minuti i 10 u 24 sata.
 - ChatWidget šalje događaj `open-initiative-form`, koji Contact.tsx sluša.
-- Rate limiting je u memoriji (već navedeno u dokumentaciji).
+- Zaštita API-ja: dozvoljeni su samo zahtjevi sa dozvoljenog Origin-a (lista + `ALLOWED_ORIGINS`), samo `application/json` (inače 415), tijelo najviše 16 KB (inače 413). Limit 5/min · 10/dan po IP adresi (iz `x-real-ip` / `x-vercel-forwarded-for`) dijeli se preko Upstash-a (`UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN`), uz rezervu u memoriji kad Upstash nije podešen. U logove ide samo `err.message`.
+- Sigurnosna zaglavlja (`lib/security-headers.mjs`): CSP, X-Frame-Options, HSTS (samo produkcija), nosniff, Referrer-Policy, Permissions-Policy. Optimizator slika nema wildcard udaljeni host. `next` 15.5.29, `npm audit` 0.
+- Podešavanje ključeva: `docs/SETUP-FORM-CHAT.md`.
 
 ### 5. Sadržaj (`content/site.ts`)
 - Uklonjeno: reference na političku stranku, Kanton amblem, četiri statistike, blok `chatbot.initiative`.
@@ -65,19 +69,24 @@ Sve su samostalne Playwright skripte. Trebaju pokrenut dev server na `:3002` i i
 
 ---
 
+### Testovi
+- `npm test`: svi testovi (unit, component, integration, Playwright). Ništa pravo se ne šalje.
+- `npm run test:real`: prave poruke (Telegram dev bot i testni inbox), samo uz `.env.int`. Zaštita u `tests/_guard/dev-only.ts` odbija produkciju. Detalji u `docs/SETUP-FORM-CHAT.md`.
+
 ## Poznati problemi i otvorena pitanja
 
 | Stavka | Gdje | Status |
 |---|---|---|
-| Web3Forms ključ je placeholder `OVDJE_CE_KORISNIK_UBACITI_KLJUC` | `InicijativaForm.tsx` | Forma trenutno uvijek javlja grešku "nije konfigurisano" |
-| GDPR checkbox se ne šalje; e-mail hardkodira "GDPR saglasnost: Da" | `InicijativaForm.tsx` | Saglasnost se provjerava samo HTML `required` atributom |
+| ~~Web3Forms ključ je placeholder~~ | `InicijativaForm.tsx`, `lib/inicijativa/payload.ts` | **Riješeno u kodu** — ključ iz `NEXT_PUBLIC_WEB3FORMS_KEY` (`_OVERRIDE` ima prednost, prefiks "[TEST]"); bez ključa "nije dostupno" i slanje onemogućeno. **Otvoreno (vlasnik):** stvarni ključevi u Vercelu, vidi `docs/SETUP-FORM-CHAT.md` |
+| ~~GDPR saglasnost nije stvarna (uvijek "Da")~~ | `InicijativaForm.tsx` | **Riješeno** — pravi checkbox (Da/Ne), slanje blokirano u JS-u dok nije označen |
 | ~~`SkyStill` nije renderovan~~ | `components/Stats.tsx` | **Riješeno** — renderovan, provjereno (`data-moving` se pali i gasi) |
 | Tekst "izabran ispred političke stranke Narod i Pravda" u biografiji | `content/site.ts` | **Namjerno ostaje** — odnosi se na izbor na poziciju, uklonjene su samo oznake |
 | Viseći separatori u `introCaption` i `introTiers` (" · · ·") | `content/site.ts` | Provjeriti izgled |
 | Intro se pokazuje na svakoj posjeti | intro | **Namjerno** (potvrdio vlasnik) |
-| `Podnesene Inicijative.docx` javno dostupan, nigdje nije linkovan | `public/` | Linkovati ili obrisati |
+| `Podnesene Inicijative.docx` i `spisak-inicijativa.pdf` javno dostupni | `public/` | **Otvoreno (vlasnik):** pregledati da ne sadrže lične podatke; docx nije nigdje linkovan, pa ga linkovati ili obrisati |
 | Hardkodirane lokalne putanje i `localhost:3002` u skriptama | `scripts/` | Samo za lokalnu upotrebu |
 | GDPR tekst je NACRT, 12-mjesečni rok čuvanja čeka odobrenje | `content/site.ts` | Čeka Kerimovo odobrenje |
+| Spam zaštita: hCaptcha i honeypot u kodu | Web3Forms dashboard | **Otvoreno (vlasnik):** captcha se mora uključiti i u Web3Forms dashboardu |
 
 ---
 
@@ -94,7 +103,7 @@ Sve su samostalne Playwright skripte. Trebaju pokrenut dev server na `:3002` i i
 - **Uvodni "pad" kroz mape je kao zumiranje kroz prozor aviona.** Ranije je izgledalo kao da neko slaže fotografije jednu na drugu, a između njih se vidi crni sto. Sada je jedna fotografija uvijek cijela ispod, a sljedeća, oštrija, izrasta iz sredine kao kad se fokus izoštri. Na pola puta prođemo kroz oblak, kao avion kad se spušta, pa se ispod otvori grad.
 - **Skripte u `scripts/` su kontrolne liste za inspekciju.** Prije nego što se nešto predstavi javnosti, neko ih pokrene da provjeri da li svaka prostorija stoji, da li su vrata na mjestu i da li šalter radi.
 
-**Šta još nedostaje prije predstavljanja:** ključ za formu (bez njega šalter ne prima ništa), potvrda Kerima za GDPR tekst, i čišćenje nekoliko ostataka iz stare verzije.
+**Šta još nedostaje prije predstavljanja:** pravi ključevi u Vercelu (bez ključa forma piše "nije dostupno" i ne šalje ništa), potvrda Kerima za GDPR tekst i rok čuvanja, pregled javnih dokumenata zbog ličnih podataka, i čišćenje nekoliko ostataka iz stare verzije.
 
 ---
 
