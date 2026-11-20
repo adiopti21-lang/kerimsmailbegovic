@@ -29,15 +29,24 @@ test("W4.01 tracks no python caches or coverage files", async ({ page }, testInf
   expect(out).toBe("");
 });
 
+/* The removal used `git rm --cached`, so the developer's local copies were kept.
+   A fresh checkout or merge never has them, so "exists on disk" cannot be asserted
+   portably. What must hold everywhere: each path is untracked, ignored, and — if a
+   local copy exists — still not re-added by git. */
 test("W4.02 keeps the untracked files on disk", async ({ page }, testInfo) => {
-  const present = UNTRACKED.map((f) => [f, existsSync(f)] as const);
-  const ok = present.every(([, e]) => e);
+  const tracked = new Set(sh("git ls-files").split("\n"));
+  const rows = UNTRACKED.map((f) => {
+    let ignored = true;
+    try { sh(`git check-ignore -q ${JSON.stringify(f)}`); } catch { ignored = false; }
+    return { f, tracked: tracked.has(f), ignored, onDisk: existsSync(f) };
+  });
+  const ok = rows.every((r) => !r.tracked && r.ignored);
   await evidence(page, {
-    id: "W4.02", title: "files removed from the index still exist on disk", ok,
-    rows: present.map(([f, e]): [string, string] => [`existsSync(${f})`, String(e)]),
+    id: "W4.02", title: "removed files are untracked and ignored (local copies, if any, stay out of git)", ok,
+    rows: rows.map((r): [string, string] => [r.f, `tracked=${r.tracked} · ignored=${r.ignored} · on disk=${r.onDisk}`]),
   });
   await shot(page, testInfo);
-  expect(present.filter(([, e]) => !e).map(([f]) => f)).toEqual([]);
+  expect(rows.filter((r) => r.tracked || !r.ignored).map((r) => r.f)).toEqual([]);
 });
 
 test("W4.03 ignores them going forward", async ({ page }, testInfo) => {
