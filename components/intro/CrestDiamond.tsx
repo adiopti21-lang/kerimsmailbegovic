@@ -108,6 +108,7 @@ export default function CrestDiamond({
   progress,
   pointer,
   light,
+  touch = false,
   gliding = false,
 }: {
   stage: Stage;
@@ -271,7 +272,11 @@ export default function CrestDiamond({
          release velocity (IntroExperience projects it), so a fast rate here
          would teleport the crest to the end of the throw. GLIDE is slow on
          purpose: it is the coast, and it is the part that reads as mass. */
-      const follow = gliding ? GLIDE_RATE : DAMPER_TRACK;
+      const follow = gliding 
+      ? GLIDE_RATE 
+      :touch
+       ? DAMPER_TRACK * 1.1
+    : DAMPER_TRACK * 0.9;
       const targetY =
         (pointer.x * 0.5 + 0.5) * Math.PI * 1.5 - Math.PI * 0.25 + Math.sin(t * 0.26) * 0.08;
       g.rotation.y += (targetY - g.rotation.y) * Math.min(1, delta * follow);

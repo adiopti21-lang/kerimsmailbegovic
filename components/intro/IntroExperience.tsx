@@ -219,6 +219,13 @@ export default function IntroExperience({ onDone }: Props) {
     return () => window.removeEventListener("keydown", onKey);
   }, [finish]);
 
+  // Start fetching + decoding the satellite frames as soon as the intro mounts
+  // (the crest can wait for a click indefinitely) — on a phone the decode is
+  // the slow part, and the loader alone is not always enough time for it.
+  useEffect(() => {
+    preloadZoomStack();
+  }, []);
+
   const launch = useCallback(() => {
     if (stageRef.current !== "crest") return;
     // Pull the satellite frames now, during the loader, so the dive does not
