@@ -10,12 +10,12 @@ describe("assertDevTarget", () => {
   it.each([
     "https://kerimsmailbegovic.ba",
     "https://www.kerimsmailbegovic.ba/",
-    "https://kerimsmailbegovic.vercel.app/path",
   ])("refuses production host %s", (url) => {
     expect(() => assertDevTarget(url)).toThrow(REFUSE);
   });
 
   it.each([
+    "https://kerimsmailbegovic.vercel.app/path",
     "http://localhost:3000",
     "http://127.0.0.1:3209/x",
     "http://[::1]:3000",
@@ -28,6 +28,8 @@ describe("assertDevTarget", () => {
   it.each([
     "https://kerimsmailbegovic.ba.evil.com",
     "https://kerimsmailbegovic-x-ad-ss.vercel.app.evil.com",
+    "https://kerimsmailbegovic.vercel.app.evil.com",
+    "https://evil-kerimsmailbegovic.vercel.app",
     "http://kerimsmailbegovic.vercel.app",
     "https://evil.com",
     "not a url",

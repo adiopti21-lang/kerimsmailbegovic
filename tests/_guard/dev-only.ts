@@ -5,11 +5,16 @@
 
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
+import { join } from "node:path";
 
 export type GuardEnv = Record<string, string | undefined>;
 
 const PREVIEW_HOST = /^kerimsmailbegovic-[a-z0-9-]+-ad-ss\.vercel\.app$/;
+/* Real domain (not live yet). For now Vercel is the dev environment, so the main
+   deployment kerimsmailbegovic.vercel.app counts as dev (MAIN_HOST).
+   When the real domain goes live, move kerimsmailbegovic.vercel.app into PROD_HOSTS. */
+export const PROD_HOSTS = ["kerimsmailbegovic.ba", "www.kerimsmailbegovic.ba"];
+const MAIN_HOST = "kerimsmailbegovic.vercel.app";
 const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]"]);
 
 const refuse = (what: string): never => {
@@ -25,15 +30,17 @@ export function assertDevTarget(url: string): void {
     return refuse(`unparseable URL`);
   }
   const host = u.hostname.toLowerCase();
+  if (PROD_HOSTS.includes(host)) return refuse(host);
   if (LOCAL_HOSTS.has(host)) return;
-  if (u.protocol === "https:" && PREVIEW_HOST.test(host)) return;
+  if (u.protocol === "https:" && (host === MAIN_HOST || PREVIEW_HOST.test(host))) return;
   refuse(host);
 }
 
 const clean = (v: string | undefined) => (v ?? "").trim();
 const sha = (s: string) => createHash("sha256").update(s).digest("hex");
 
-export const PROD_ENV_FILE = fileURLToPath(new URL("../../.env.vercel-production", import.meta.url));
+/* Repo root = cwd (npm scripts, vitest, playwright and scripts/test-real.sh all run there). */
+export const PROD_ENV_FILE = join(process.cwd(), ".env.vercel-production");
 
 /** sha256 of the prod Telegram token in the git-ignored prod env file, or null. */
 export function prodTokenHash(file: string = PROD_ENV_FILE): string | null {
