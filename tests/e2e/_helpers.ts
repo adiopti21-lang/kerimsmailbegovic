@@ -36,7 +36,7 @@ export async function startNext(port: number, env: Record<string, string | undef
 
 /** Req id from a test title: "W2.03 rejects a foreign origin" -> "W2.03". */
 export function reqId(testInfo: TestInfo): string {
-  const m = testInfo.title.match(/^(W\d\.\d{2}|ROOT\.\d{2})\b/);
+  const m = testInfo.title.match(/^(W\d\.\d{2}|I\d\.\d{2}|ROOT\.\d{2})\b/);
   if (!m) throw new Error(`test title must start with a req id like W1.01: "${testInfo.title}"`);
   return m[1];
 }

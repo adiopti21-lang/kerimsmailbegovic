@@ -33,3 +33,4 @@ __pycache__/
 *.pyc
 .coverage
 coverage-*.json
+!.env.int.example
