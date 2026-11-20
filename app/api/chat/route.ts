@@ -1,6 +1,7 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextResponse } from "next/server";
 import { appendFile, mkdir } from "node:fs/promises";
 import path from "node:path";
+import { clientIp, isAllowedOrigin, readCappedJson } from "@/lib/chat/guards";
 import { checkRateLimit } from "@/lib/ratelimit";
 
 /* ============================================================================
@@ -42,167 +43,91 @@ type Payload = {
    (components/InicijativaForm.tsx), which has its own path. */
 
 const MAX_BODY_BYTES = 16_384;
+const MIN_MESSAGE_CHARS = 5;
+const MAX_MESSAGE_CHARS = 4000;
 
-const ALLOWED_ORIGINS_BUILTIN = [
-  "https://kerimsmailbegovic.ba",
-  "https://www.kerimsmailbegovic.ba",
-];
+const STATUS = {
+  BAD_REQUEST: 400,
+  FORBIDDEN: 403,
+  PAYLOAD_TOO_LARGE: 413,
+  UNSUPPORTED_MEDIA_TYPE: 415,
+  TOO_MANY_REQUESTS: 429,
+  BAD_GATEWAY: 502,
+  UNAVAILABLE: 503,
+} as const;
 
-function allowedOrigins(): Set<string> {
-  const set = new Set(ALLOWED_ORIGINS_BUILTIN);
-  for (const o of (process.env.ALLOWED_ORIGINS ?? "").split(",")) {
-    const v = o.trim().replace(/\/+$/, "");
-    if (v) set.add(v);
-  }
-  if (process.env.NODE_ENV !== "production") set.add("http://localhost:3002");
-  return set;
-}
-
-/* Only headers the hosting platform sets itself are trusted. X-Forwarded-For
-   is client-appendable, so a caller could rotate it to dodge the limit. */
-function clientIp(req: NextRequest): string {
-  return (
-    req.headers.get("x-real-ip")?.trim() ||
-    req.headers.get("x-vercel-forwarded-for")?.split(",")[0]?.trim() ||
-    "unknown"
-  );
-}
+const MSG = {
+  FORBIDDEN: "Zahtjev nije dozvoljen.",
+  INVALID: "Neispravan zahtjev.",
+  TOO_LONG: "Poruka je preduga.",
+  TOO_SHORT: "Poruka je prekratka.",
+  SEND_FAILED: "Slanje nije uspjelo. Pokušajte ponovo.",
+  NO_CHANNEL:
+    "Kanal za poruke trenutno nije dostupan. Molimo pišite na e-mail iz sekcije Kontakt.",
+} as const;
 
 function errMsg(err: unknown) {
   return err instanceof Error ? err.message : String(err);
-}
-
-/** Reads the request body as text, giving up (null) once it exceeds `max` bytes. */
-async function readCapped(req: NextRequest, max: number): Promise<string | null> {
-  if (!req.body) return "";
-  const reader = req.body.getReader();
-  const chunks: Uint8Array[] = [];
-  let total = 0;
-  for (;;) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    total += value.byteLength;
-    if (total > max) {
-      await reader.cancel().catch(() => {});
-      return null;
-    }
-    chunks.push(value);
-  }
-  return Buffer.concat(chunks).toString("utf8");
 }
 
 function clean(v: unknown, max: number) {
   return typeof v === "string" ? v.trim().slice(0, max) : "";
 }
 
-export async function POST(req: NextRequest) {
-  const reqOrigin = req.headers.get("origin");
-  if (!reqOrigin || !allowedOrigins().has(reqOrigin)) {
-    return NextResponse.json({ error: "Zahtjev nije dozvoljen." }, { status: 403 });
-  }
+function fail(status: number, error: string, headers?: Record<string, string>) {
+  return NextResponse.json({ error }, { status, headers });
+}
 
-  const ctype = (req.headers.get("content-type") ?? "").split(";")[0].trim().toLowerCase();
-  if (ctype !== "application/json") {
-    return NextResponse.json({ error: "Neispravan zahtjev." }, { status: 415 });
-  }
+function isPlainObject(v: unknown): v is Record<string, unknown> {
+  return !!v && typeof v === "object" && !Array.isArray(v);
+}
 
-  const tooLarge = () =>
-    NextResponse.json({ error: "Poruka je preduga." }, { status: 413 });
+type Parsed = { ok: true; record: Record<string, string> } | { ok: false; res: NextResponse };
 
-  const declared = Number(req.headers.get("content-length"));
-  if (Number.isFinite(declared) && declared > MAX_BODY_BYTES) return tooLarge();
-
-  const text = await readCapped(req, MAX_BODY_BYTES);
-  if (text === null) return tooLarge();
-
-  let body: Payload;
-  try {
-    const parsed: unknown = JSON.parse(text);
-    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error("not an object");
-    body = parsed as Payload;
-  } catch {
-    return NextResponse.json({ error: "Neispravan zahtjev." }, { status: 400 });
-  }
-
-  /* Silently accept and discard bot submissions — no signal to the spammer. */
-  if (clean(body.website, 200)) {
-    return NextResponse.json({ ok: true });
-  }
-
-  const ip = clientIp(req);
-
-  const name = clean(body.name, 120);
-  const contact = clean(body.contact, 160);
-  const neighbourhood = clean(body.neighbourhood, 120);
-  const message = clean(body.message, 4000);
-  const origin = clean(body.origin, 40) || "chat";
-
-  /* Validate before spending a rate-limit slot — a typo should not burn one
-     of the daily messages. */
-  if (message.length < 5) {
-    return NextResponse.json({ error: "Poruka je prekratka." }, { status: 400 });
+/** Cleans a payload into the relay record, or says why it is refused. */
+function toRecord(body: Payload, messageId: string): Parsed {
+  const message = clean(body.message, MAX_MESSAGE_CHARS);
+  if (message.length < MIN_MESSAGE_CHARS) {
+    return { ok: false, res: fail(STATUS.BAD_REQUEST, MSG.TOO_SHORT) };
   }
   /* clean() truncates, so an over-long message has to be refused on the raw
-     value or it would be silently cut to 4000 characters and relayed. */
-  if (typeof body.message === "string" && body.message.trim().length > 4000) {
-    return NextResponse.json({ error: "Poruka je preduga." }, { status: 400 });
+     value or it would be silently cut and relayed. */
+  if (typeof body.message === "string" && body.message.trim().length > MAX_MESSAGE_CHARS) {
+    return { ok: false, res: fail(STATUS.BAD_REQUEST, MSG.TOO_LONG) };
   }
-
-  const verdict = await checkRateLimit(ip);
-  if (!verdict.ok) {
-    return NextResponse.json(
-      { error: verdict.error },
-      { status: 429, headers: { "Retry-After": String(verdict.retryAfter) } }
-    );
-  }
-
-  const messageId = `msg_${Date.now().toString(36)}_${Math.random()
-    .toString(36)
-    .slice(2, 8)}`;
-
-  const record = {
-    messageId,
-    receivedAt: new Date().toISOString(),
-    origin,
-    kind: "Pitanje građanina",
-    name: name || "(nije ostavljeno ime)",
-    contact: contact || "(nije ostavljen kontakt)",
-    neighbourhood: neighbourhood || "—",
-    message,
+  return {
+    ok: true,
+    record: {
+      messageId,
+      receivedAt: new Date().toISOString(),
+      origin: clean(body.origin, 40) || "chat",
+      kind: "Pitanje građanina",
+      name: clean(body.name, 120) || "(nije ostavljeno ime)",
+      contact: clean(body.contact, 160) || "(nije ostavljen kontakt)",
+      neighbourhood: clean(body.neighbourhood, 120) || "—",
+      message,
+    },
   };
+}
 
-  /* ---------------------------------------------------------- 1. Slack --- */
+/** Sends the record to the first configured channel. */
+async function deliver(record: Record<string, string>): Promise<NextResponse> {
+  const { messageId } = record;
+  const sent = (ok: boolean) =>
+    ok ? NextResponse.json({ ok: true, messageId }) : fail(STATUS.BAD_GATEWAY, MSG.SEND_FAILED);
+
   const slack = process.env.SLACK_WEBHOOK_URL;
-  if (slack) {
-    const ok = await sendSlack(slack, record);
-    if (ok) return NextResponse.json({ ok: true, messageId });
-    return NextResponse.json(
-      { error: "Slanje nije uspjelo. Pokušajte ponovo." },
-      { status: 502 }
-    );
-  }
+  if (slack) return sent(await sendSlack(slack, record));
 
-  /* ------------------------------------------------------- 2. Telegram --- */
   const tgToken = process.env.TELEGRAM_BOT_TOKEN;
   const tgChat = process.env.TELEGRAM_CHAT_ID;
-  if (tgToken && tgChat) {
-    const ok = await sendTelegram(tgToken, tgChat, record);
-    if (ok) return NextResponse.json({ ok: true, messageId });
-    return NextResponse.json(
-      { error: "Slanje nije uspjelo. Pokušajte ponovo." },
-      { status: 502 }
-    );
-  }
+  if (tgToken && tgChat) return sent(await sendTelegram(tgToken, tgChat, record));
 
-  /* ------------------------------------ 3. Dev-only local file fallback --- */
+  /* Dev-only local file fallback. */
   if (process.env.NODE_ENV !== "production") {
     const dir = path.join(process.cwd(), ".messages");
     await mkdir(dir, { recursive: true });
-    await appendFile(
-      path.join(dir, "inbox.jsonl"),
-      JSON.stringify(record) + "\n",
-      "utf8"
-    );
+    await appendFile(path.join(dir, "inbox.jsonl"), JSON.stringify(record) + "\n", "utf8");
     console.warn(
       `[chat] No SLACK_WEBHOOK_URL or TELEGRAM_* configured. ` +
         `Message ${messageId} written to .messages/inbox.jsonl instead.`
@@ -211,13 +136,39 @@ export async function POST(req: NextRequest) {
   }
 
   console.error("[chat] No delivery channel configured in production.");
-  return NextResponse.json(
-    {
-      error:
-        "Kanal za poruke trenutno nije dostupan. Molimo pišite na e-mail iz sekcije Kontakt.",
-    },
-    { status: 503 }
-  );
+  return fail(STATUS.UNAVAILABLE, MSG.NO_CHANNEL);
+}
+
+/* Pipeline: origin -> content type / size / JSON -> honeypot -> validation ->
+   rate limit -> delivery. Validation runs before the rate limit so a typo does
+   not burn one of the daily messages. */
+export async function POST(req: Request) {
+  if (!isAllowedOrigin(req.headers.get("origin"), process.env)) {
+    return fail(STATUS.FORBIDDEN, MSG.FORBIDDEN);
+  }
+
+  const read = await readCappedJson(req, MAX_BODY_BYTES);
+  if (!read.ok) {
+    return fail(read.status, read.status === STATUS.PAYLOAD_TOO_LARGE ? MSG.TOO_LONG : MSG.INVALID);
+  }
+  if (!isPlainObject(read.value)) return fail(STATUS.BAD_REQUEST, MSG.INVALID);
+  const body = read.value as Payload;
+
+  /* Silently accept and discard bot submissions — no signal to the spammer. */
+  if (clean(body.website, 200)) return NextResponse.json({ ok: true });
+
+  const messageId = `msg_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
+  const parsed = toRecord(body, messageId);
+  if (!parsed.ok) return parsed.res;
+
+  const verdict = await checkRateLimit(clientIp(req.headers));
+  if (!verdict.allowed) {
+    return fail(STATUS.TOO_MANY_REQUESTS, verdict.error ?? MSG.INVALID, {
+      "Retry-After": String(verdict.retryAfter ?? 60),
+    });
+  }
+
+  return deliver(parsed.record);
 }
 
 /* ---------------------------------------------------------------- Slack --- */
