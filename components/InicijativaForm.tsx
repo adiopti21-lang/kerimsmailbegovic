@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import Script from "next/script";
 import { Send } from "lucide-react";
 import { contact, initiativeForm as t } from "@/content/site";
+import { buildPayload, makeRef, resolveFormKey, validate, type FormFields } from "@/lib/inicijativa/payload";
 
 /* ============================================================================
    FORMULAR ZA VIJEĆNIČKU INICIJATIVU — the formal route.
@@ -27,8 +28,14 @@ import { contact, initiativeForm as t } from "@/content/site";
 
 /* Public by design (Web3Forms access keys are meant for the browser); kept in
    the environment so it is set per deployment, not in the source. Inlined at
-   build time. Empty = the form shows itself as unavailable. */
-const WEB3FORMS_ACCESS_KEY = process.env.NEXT_PUBLIC_WEB3FORMS_KEY ?? "";
+   build time. Empty = the form shows itself as unavailable.
+   NEXT_PUBLIC_WEB3FORMS_KEY_OVERRIDE (non-empty) wins and puts the form in test
+   mode ([TEST] subject). Both reads stay literal so Next can inline them. */
+const readKey = () =>
+  resolveFormKey({
+    NEXT_PUBLIC_WEB3FORMS_KEY: process.env.NEXT_PUBLIC_WEB3FORMS_KEY,
+    NEXT_PUBLIC_WEB3FORMS_KEY_OVERRIDE: process.env.NEXT_PUBLIC_WEB3FORMS_KEY_OVERRIDE,
+  });
 const CAPTCHA_SCRIPT = "https://web3forms.com/client/script.js";
 const ATTACHMENTS_ENABLED = false;
 
@@ -65,13 +72,34 @@ function Field({
   );
 }
 
+/** The trimmed text fields of the form, as the pure payload logic expects them. */
+function readFields(f: FormData): FormFields {
+  const get = (k: string) => String(f.get(k) ?? "").trim();
+  return {
+    tip: get("tip"),
+    ime: get("ime"),
+    email: get("email"),
+    telefon: get("telefon"),
+    adresa: get("adresa"),
+    naslov: get("naslov"),
+    kategorija: get("kategorija"),
+    lokacija: get("lokacija"),
+    opis: get("opis"),
+    prijedlog: get("prijedlog"),
+    obrazlozenje: get("obrazlozenje"),
+    consent: Boolean(f.get("gdpr")),
+    captcha: get("h-captcha-response"),
+  };
+}
+
 export default function InicijativaForm() {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [consentError, setConsentError] = useState(false);
   const [captchaError, setCaptchaError] = useState(false);
-  const unavailable = !WEB3FORMS_ACCESS_KEY;
+  const formKey = readKey();
+  const unavailable = !formKey;
 
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -80,21 +108,13 @@ export default function InicijativaForm() {
     setConsentError(false);
     setCaptchaError(false);
 
-    if (unavailable) return;
+    if (!formKey) return;
 
     const f = new FormData(e.currentTarget);
-    const get = (k: string) => String(f.get(k) ?? "").trim();
 
     /* Reference number: ties a later e-mail attachment to this submission
-       (generated before the honeypot check so a bot sees the same success page).
-       Date + 4 chars without look-alikes (no 0/O, 1/I) so it survives being
-       read out or retyped. */
-    const d = new Date();
-    const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-    const rand = Array.from(crypto.getRandomValues(new Uint8Array(4)))
-      .map((n) => alphabet[n % alphabet.length])
-      .join("");
-    const ref = `INI-${String(d.getFullYear()).slice(2)}${String(d.getMonth() + 1).padStart(2, "0")}${String(d.getDate()).padStart(2, "0")}-${rand}`;
+       (generated before the honeypot check so a bot sees the same success page). */
+    const ref = makeRef(new Date(), () => crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32);
 
     /* Honeypot: a bot filled the hidden box. Send nothing, show the normal
        thank-you so it learns nothing. */
@@ -103,37 +123,14 @@ export default function InicijativaForm() {
       return;
     }
 
-    if (!f.get("gdpr")) {
-      setConsentError(true);
-      return;
-    }
-
-    const captcha = get("h-captcha-response");
-    if (!captcha) {
-      setCaptchaError(true);
-      return;
-    }
+    const fields = readFields(f);
+    const errors = validate(fields);
+    if (errors.includes("consent")) return setConsentError(true);
+    if (errors.includes("captcha")) return setCaptchaError(true);
+    if (errors.length) return;
 
     const out = new FormData();
-    out.append("access_key", WEB3FORMS_ACCESS_KEY);
-    out.append("subject", `${t.subjectPrefix} ${ref}: ${get("naslov")}`);
-    out.append("from_name", t.fromName);
-
-    /* Order here = row order in the e-mail. */
-    out.append("Referentni broj", ref);
-    out.append("Tip podnosioca", get("tip"));
-    out.append("name", get("ime"));
-    out.append("email", get("email"));
-    out.append("Telefon", get("telefon"));
-    out.append("Adresa prebivališta", get("adresa"));
-    out.append("Naslov inicijative", get("naslov"));
-    out.append("Kategorija problema", get("kategorija"));
-    out.append("Lokacija", get("lokacija"));
-    out.append("Opis problema", get("opis"));
-    out.append("Prijedlog rješenja", get("prijedlog"));
-    out.append("Obrazloženje", get("obrazlozenje") || "—");
-    out.append("GDPR saglasnost", f.get("gdpr") ? "Da" : "Ne");
-    out.append("h-captcha-response", captcha);
+    for (const [k, v] of Object.entries(buildPayload(fields, formKey.key, { test: formKey.test, ref }))) out.append(k, v);
 
     if (ATTACHMENTS_ENABLED) {
       const file = f.get("prilog");
