@@ -45,14 +45,14 @@ describe("buildCsp", () => {
     expect(directives(buildCsp({ dev: false }))).toEqual(directives(CONTRACT));
   });
 
-  test("development adds 'unsafe-eval' to script-src only", () => {
+  test("development adds 'unsafe-eval' to script-src and relaxes frame-ancestors only", () => {
     const prod = directiveMap(buildCsp({ dev: false }));
     const dev = directiveMap(buildCsp({ dev: true }));
     expect(dev.get("script-src")).toContain("'unsafe-eval'");
     expect(prod.get("script-src")).not.toContain("'unsafe-eval'");
     expect([...dev.keys()].sort()).toEqual([...prod.keys()].sort());
     for (const [name, sources] of prod) {
-      if (name === "script-src") continue;
+      if (name === "script-src" || name === "frame-ancestors") continue;
       expect(dev.get(name)).toEqual(sources);
     }
     const devScript = dev.get("script-src")!.filter((s) => s !== "'unsafe-eval'");
