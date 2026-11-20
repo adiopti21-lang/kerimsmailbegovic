@@ -1,6 +1,7 @@
 import { execSync } from "node:child_process";
 import { mkdirSync, rmSync } from "node:fs";
 import { test, expect, type Page, type TestInfo } from "@playwright/test";
+import { assertDevCredentials, assertDevTarget } from "../_guard/dev-only";
 import { startNext, mark, type NextServer } from "./_helpers";
 
 /* The REAL end-to-end proof for the initiative form. Web3Forms free plans
@@ -36,6 +37,11 @@ async function shotI1(page: Page, testInfo: TestInfo, suffix = ""): Promise<void
 
 test.describe("I1 real form submission", () => {
   test.skip(!enabled, reason);
+  if (enabled) {
+    // Fail loudly rather than build and send with production credentials.
+    assertDevCredentials(process.env);
+    assertDevTarget(`http://localhost:${PORT}`);
+  }
 
   test.beforeAll(async () => {
     test.setTimeout(600_000);
