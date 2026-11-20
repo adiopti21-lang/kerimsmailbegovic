@@ -239,7 +239,7 @@ test("W2.07 rejects a body over 16 KB without a length header", async ({ page },
 
 /* ------------------------------------------------------------------ W2.08 */
 
-test("W2.08 keeps the 5–4000 character rule", async ({ page, request }, testInfo) => {
+test("W2.08 keeps the 5–3500 character rule", async ({ page, request }, testInfo) => {
   const short = await post(request, { ip: freshIp(), body: { ...VALID, message: "abcd" } });
   const long = await post(request, { ip: freshIp(), body: { ...VALID, message: "a".repeat(3501) } });
   const edge = await post(request, { ip: freshIp(), body: { ...VALID, message: "a".repeat(5) } });
