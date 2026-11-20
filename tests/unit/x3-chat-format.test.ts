@@ -34,6 +34,16 @@ describe("chat length limit", () => {
     expect(visible(text).length).toBeLessThanOrEqual(4096);
   });
 
+  it("keeps the worst-case text within 4096 visible characters in test mode", () => {
+    const text = telegramText(worst({ message: "&".repeat(MAX_MESSAGE_CHARS) }), true);
+    expect(text.startsWith("[TEST] ")).toBe(true);
+    expect(visible(text).length).toBeLessThanOrEqual(4096);
+  });
+
+  it("adds no prefix outside test mode", () => {
+    expect(telegramText(worst())).not.toContain("[TEST]");
+  });
+
   it("escapes markup in every field", () => {
     const text = telegramText(worst({ name: "<b>x</b>", message: "a < b > c" }));
     expect(text).toContain("&lt;b&gt;x&lt;/b&gt;");
