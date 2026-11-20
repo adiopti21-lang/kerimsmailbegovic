@@ -8,7 +8,7 @@ import { MAX_MESSAGE_CHARS } from "@/lib/chat/limits";
 beforeEach(() => {
   vi.stubGlobal(
     "matchMedia",
-    (q: string) => ({ matches: false, media: q, addEventListener() {}, removeEventListener() {} })
+    (q: string) => ({ matches: false, media: q, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {} })
   );
 });
 

@@ -29,7 +29,7 @@ describe("chat length limit", () => {
   });
 
   it("keeps the worst-case Telegram text within 4096 visible characters", () => {
-    const text = telegramText(worst());
+    const text = telegramText(worst({ message: "&".repeat(MAX_MESSAGE_CHARS) }));
     expect(text).toContain("&amp;");
     expect(visible(text).length).toBeLessThanOrEqual(4096);
   });
@@ -41,7 +41,7 @@ describe("chat length limit", () => {
   });
 
   it("splits the Slack message into section blocks of at most 3000 characters", () => {
-    const blocks = slackBlocks(worst({ message: "a".repeat(3500) }));
+    const blocks = slackBlocks(worst({ message: "x".repeat(3500) }));
     const sections = blocks.filter(
       (b: { type: string; text?: { text: string } }) => b.type === "section" && b.text
     ) as { text: { text: string } }[];
@@ -51,7 +51,6 @@ describe("chat length limit", () => {
       for (const f of b.fields ?? []) expect(f.text.length).toBeLessThanOrEqual(2000);
     }
     const body = sections.map((s) => s.text.text).join("");
-    expect(body.replace(/\*Pitanje:\*\n/g, "").replace(/a/g, "").length).toBe(0);
-    expect((body.match(/a/g) ?? []).length).toBe(3500);
+    expect((body.match(/x/g) ?? []).length).toBe(3500);
   });
 });

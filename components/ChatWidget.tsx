@@ -5,6 +5,7 @@ import { motion, AnimatePresence, useReducedMotion } from "motion/react";
 import { SPRING_SHEET } from "@/lib/motion";
 import { MessageSquare, X, Send, Check, AlertCircle } from "lucide-react";
 import { chatbot, profile } from "@/content/site";
+import { MAX_MESSAGE_CHARS, WARN_REMAINING_CHARS } from "@/lib/chat/limits";
 
 /* ============================================================================
    PITAJTE KERIMA — the QUICK channel: a conversational message to Kerim.
@@ -392,9 +393,20 @@ export default function ChatWidget() {
                     value={question}
                     onChange={(e) => setQuestion(e.target.value)}
                     rows={5}
+                    maxLength={MAX_MESSAGE_CHARS}
                     placeholder={copy.placeholder}
                     className="w-full resize-none border border-line bg-surface-alt px-4 py-3 text-[15px] text-body placeholder:text-muted focus:border-signal focus:outline-none"
                   />
+                  <p
+                    data-warn={
+                      question.length >= MAX_MESSAGE_CHARS - WARN_REMAINING_CHARS
+                        ? "true"
+                        : "false"
+                    }
+                    className="mt-1 text-right text-[12px] tabular-nums text-muted data-[warn=true]:font-semibold data-[warn=true]:text-copper"
+                  >
+                    {`${question.length} / ${MAX_MESSAGE_CHARS}`}
+                  </p>
                   <p className="mt-4 text-[13px] leading-relaxed text-muted">
                     {chatbot.formHint}{" "}
                     <button

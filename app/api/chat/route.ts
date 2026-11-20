@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import { appendFile, mkdir } from "node:fs/promises";
 import path from "node:path";
 import { clientIp, isAllowedOrigin, readCappedJson } from "@/lib/chat/guards";
+import { MAX_MESSAGE_CHARS, MIN_MESSAGE_CHARS } from "@/lib/chat/limits";
+import { slackBlocks, telegramText } from "@/lib/chat/format";
 import { checkRateLimit } from "@/lib/ratelimit";
 
 /* ============================================================================
@@ -43,8 +45,6 @@ type Payload = {
    (components/InicijativaForm.tsx), which has its own path. */
 
 const MAX_BODY_BYTES = 16_384;
-const MIN_MESSAGE_CHARS = 5;
-const MAX_MESSAGE_CHARS = 4000;
 
 const STATUS = {
   BAD_REQUEST: 400,
@@ -176,32 +176,7 @@ export async function POST(req: Request) {
 async function sendSlack(webhook: string, r: Record<string, string>) {
   /* Block Kit rather than plain text: the blocks are already shaped for the
      phase-2 approval flow, where actions get appended to this same message. */
-  const payload = {
-    text: `${r.kind} — ${r.name}`,
-    blocks: [
-      {
-        type: "header",
-        text: { type: "plain_text", text: r.kind, emoji: false },
-      },
-      {
-        type: "section",
-        fields: [
-          { type: "mrkdwn", text: `*Ime:*\n${r.name}` },
-          { type: "mrkdwn", text: `*Kontakt:*\n${r.contact}` },
-          { type: "mrkdwn", text: `*Lokacija:*\n${r.neighbourhood}` },
-          { type: "mrkdwn", text: `*Izvor:*\n${r.origin}` },
-        ],
-      },
-      {
-        type: "section",
-        text: { type: "mrkdwn", text: `*Pitanje:*\n${r.message}` },
-      },
-      {
-        type: "context",
-        elements: [{ type: "mrkdwn", text: `\`${r.messageId}\` · ${r.receivedAt}` }],
-      },
-    ],
-  };
+  const payload = { text: `${r.kind} — ${r.name}`, blocks: slackBlocks(r) };
 
   try {
     const res = await fetch(webhook, {
@@ -219,29 +194,12 @@ async function sendSlack(webhook: string, r: Record<string, string>) {
 
 /* ------------------------------------------------------------- Telegram --- */
 
-function escapeHtml(s: string) {
-  return s
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;");
-}
-
 async function sendTelegram(
   token: string,
   chatId: string,
   r: Record<string, string>
 ) {
-  const text = [
-    `<b>${escapeHtml(r.kind)}</b>`,
-    "",
-    `<b>Ime:</b> ${escapeHtml(r.name)}`,
-    `<b>Kontakt:</b> ${escapeHtml(r.contact)}`,
-    `<b>Lokacija:</b> ${escapeHtml(r.neighbourhood)}`,
-    "",
-    escapeHtml(r.message),
-    "",
-    `<code>${r.messageId}</code>`,
-  ].join("\n");
+  const text = telegramText(r);
 
   try {
     const res = await fetch(
