@@ -21,3 +21,9 @@ next-env.d.ts
 # generated locally
 scripts/shots/
 .dev.log
+
+# test output
+report/
+test-results/
+playwright-report/
+.next-*/

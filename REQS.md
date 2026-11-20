@@ -51,7 +51,7 @@ All six can be worked in parallel. The only coupling is the CSP contract (W1 mus
 
 | piece | what it does |
 |---|---|
-| Runner | Node's built-in `node --test` (Node 23). No new dependencies. Browser tests use the existing `playwright-core` devDependency with local Chrome (`channel: "chrome"`, headless). |
+| Runner | `@playwright/test` 1.65 (latest), bundled headless Chromium, one browser context (= new tab) per test, one screenshot per test into `report/shots/<id>.png`. Specs live in `tests/e2e/wN-*.spec.ts`; titles start with the req id (`W2.03 …`). Run: `npx playwright test tests/e2e/wN-*.spec.ts`. This supersedes the `node --test` / `tests/run.sh` wording below. |
 | `tests/run.sh <files…>` | builds once (`next build`, cached by git tree hash), starts the stubs and `next start -p 3102` with stub env, runs `node --test <files>`, tears everything down (also on failure). |
 | `tests/_harness/stubs.mjs` | Slack webhook stub on `:3103` (records POST bodies, exposes `GET /_log`); Upstash REST stub on `:3104` (`/pipeline`, `INCR`, `EXPIRE`, `TTL`, `FLUSHALL` in memory). |
 | Stub env | `SLACK_WEBHOOK_URL=http://127.0.0.1:3103/slack` · `UPSTASH_REDIS_REST_URL=http://127.0.0.1:3104` · `UPSTASH_REDIS_REST_TOKEN=test` · `ALLOWED_ORIGINS=http://127.0.0.1:3102` · `NEXT_PUBLIC_WEB3FORMS_KEY=test-key` |
@@ -141,7 +141,7 @@ Owns `package.json`, `package-lock.json`. Test: `tests/w5-deps.test.mjs` (no ser
 |---|---|
 | `has no high or critical production advisories` | `npm audit --omit=dev --json` → `metadata.vulnerabilities.high + critical === 0` |
 | `stays on the same majors` | `next` major 15, `react`/`react-dom` major 19 in the lockfile |
-| `adds no dependencies` | dependency + devDependency name sets equal the pinned list from c791aec |
+| `adds no dependencies` | dependency + devDependency name sets equal the list at c791aec plus `@playwright/test` |
 
 Expected red now: unknown until the first run (may be green on arrival; then W5 is done with no change).
 
