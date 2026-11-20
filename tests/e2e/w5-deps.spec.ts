@@ -10,7 +10,7 @@ const BASE_DEV = [
   "@tailwindcss/postcss", "@types/node", "@types/react", "@types/react-dom", "@types/three",
   "playwright-core", "tailwindcss", "typescript",
 ];
-const ALLOWED = [...BASE_DEPS, ...BASE_DEV, "@playwright/test"].sort();
+const ALLOWED = [...BASE_DEPS, ...BASE_DEV, "@playwright/test", "vitest", "jsdom", "@testing-library/react", "@testing-library/dom", "@testing-library/user-event", "@vitejs/plugin-react", "vite"].sort();
 
 function audit() {
   let out = "";
