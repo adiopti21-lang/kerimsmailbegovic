@@ -3,46 +3,41 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
 const read = (f: string) => readFileSync(join(process.cwd(), f), "utf8");
-const v2 = read("README-V2-SemifinalVersion.md");
-const readme = read("README.md");
-const claude = read("CLAUDE.md");
+const DOCS = ["README-V2-SemifinalVersion.md", "README.md", "CLAUDE.md"] as const;
 
-describe("docs do not present fixed problems as current", () => {
-  it("placeholder form key", () => {
-    for (const doc of [v2, readme, claude]) {
-      expect(doc).not.toContain("OVDJE_CE_KORISNIK_UBACITI_KLJUC");
-      expect(doc).not.toContain("je još placeholder");
-    }
-  });
-  it("hard-coded GDPR Da", () => {
-    for (const doc of [v2, readme, claude]) {
-      expect(doc).not.toContain('hardkodira "GDPR saglasnost: Da"');
-      expect(doc).not.toContain("GDPR checkbox se ne šalje");
-    }
-  });
-  it("missing security headers", () => {
-    for (const doc of [v2, readme, claude]) {
-      expect(doc).not.toMatch(/nema security header/i);
-      expect(doc).not.toMatch(/bez security header/i);
-    }
-  });
-  it("in-memory-only / X-Forwarded-For rate limit", () => {
-    for (const doc of [v2, readme, claude]) {
-      expect(doc).not.toContain("Rate limiti su u memoriji");
-      expect(doc).not.toContain("Rate limiting je u memoriji");
-      expect(doc).not.toContain("X-Forwarded-For");
-    }
+/* Phrases that described problems which are now fixed. */
+const STALE: Array<[problem: string, phrase: string | RegExp]> = [
+  ["placeholder form key", "OVDJE_CE_KORISNIK_UBACITI_KLJUC"],
+  ["placeholder form key", "je još placeholder"],
+  ["hard-coded GDPR Da", 'hardkodira "GDPR saglasnost: Da"'],
+  ["hard-coded GDPR Da", "GDPR checkbox se ne šalje"],
+  ["missing security headers", /nema security header/i],
+  ["missing security headers", /bez security header/i],
+  ["memory-only rate limit", "Rate limiti su u memoriji"],
+  ["memory-only rate limit", "Rate limiting je u memoriji"],
+  ["X-Forwarded-For rate limit", "X-Forwarded-For"],
+];
+
+/* What README-V2 must name. */
+const REQUIRED = [
+  "NEXT_PUBLIC_WEB3FORMS_KEY",
+  "NEXT_PUBLIC_WEB3FORMS_KEY_OVERRIDE",
+  "UPSTASH_REDIS_REST_URL",
+  "ALLOWED_ORIGINS",
+  "docs/SETUP-FORM-CHAT.md",
+];
+
+describe.each(DOCS)("%s", (file) => {
+  const text = read(file);
+  it.each(STALE)("does not present as current: %s (%s)", (_problem, phrase) => {
+    if (typeof phrase === "string") expect(text).not.toContain(phrase);
+    else expect(text).not.toMatch(phrase);
   });
 });
 
 describe("README-V2 names the current setup", () => {
-  it.each([
-    "NEXT_PUBLIC_WEB3FORMS_KEY",
-    "NEXT_PUBLIC_WEB3FORMS_KEY_OVERRIDE",
-    "UPSTASH_REDIS_REST_URL",
-    "ALLOWED_ORIGINS",
-    "docs/SETUP-FORM-CHAT.md",
-  ])("mentions %s", (s) => {
-    expect(v2).toContain(s);
+  const text = read(DOCS[0]);
+  it.each(REQUIRED)("mentions %s", (s) => {
+    expect(text).toContain(s);
   });
 });
