@@ -1,0 +1,7 @@
+.messages/
+.dev.log
+.shots/
+scripts/shots/
+.claude/
+report/
+test-results/
