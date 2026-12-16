@@ -1,12 +1,8 @@
 # SemifinalVersion2 — pregled promjena
 
 Branch: `Novosti-Tekstovi-IntroDive-SemifinalVersion2`
-Baza: `c791aec` (lokalni vrh brancha `Motion-Chat-Forma-V2-SemifinalVersion`).
-
-> Napomena: na GitHubu je `Motion-Chat-Forma-V2-SemifinalVersion` u međuvremenu dobio
-> sigurnosni paket (PR #2: CSP headeri, hCaptcha na formi, ključ forme iz env-a,
-> test suite). Ta grana **nije** spojena ovdje — ovaj branch nosi samo izmjene
-> sadržaja, Novosti i intro animacije.
+Baza: `c791aec` + spojen sigurnosni paket (PR #2) sa `Motion-Chat-Forma-V2-SemifinalVersion`.
+Ide nazad u `Motion-Chat-Forma-V2-SemifinalVersion` kroz Pull Request.
 
 ---
 
@@ -36,8 +32,14 @@ Baza: `c791aec` (lokalni vrh brancha `Motion-Chat-Forma-V2-SemifinalVersion`).
 - Zadnji kadar je isti kao prije, pa prelaz na hero fotografiju ostaje netaknut.
 - `IntroScene` gasi render grba (`frameloop="never"`) od početka spuštanja — oslobađa GPU za shader.
 
-### 6. Forma za inicijative (`components/InicijativaForm.tsx`)
-- Upisan TEST Web3Forms ključ (forma `kerim-site-test`, stiže na adi.opti21@gmail.com). **Za produkciju:** nova forma na Kerimov e-mail i zamjena ključa.
+### 6. Spojen sigurnosni paket (PR #2) + popravke da forma i chat ne puknu
+- Iz paketa: CSP i sigurnosni headeri, chat API provjere (Origin, JSON, 16 KB, rate limit), hCaptcha + honeypot na formi, ključ forme iz env-a, test suite.
+- **Konflikt** samo u `InicijativaForm.tsx`: ostala je verzija iz paketa. Testni ključ više nije u kodu, nego u env-u. Vrijednost je ista kao na Vercelu (Production + Preview: `NEXT_PUBLIC_WEB3FORMS_KEY_OVERRIDE`), pa forma šalje na isto mjesto kao prije.
+- **Popravka chata (`lib/chat/guards.ts`):** chat je primao poruke samo sa `kerimsmailbegovic.ba`, localhosta i ručnog spiska `ALLOWED_ORIGINS` (postavljen samo za Preview). Na **kerimsmailbegovic.vercel.app** bi svaka poruka dobila 403, a isto i na svakom novom preview linku. Sada su dozvoljeni još `https://kerimsmailbegovic.vercel.app` i vlastite adrese svakog deploymenta (`VERCEL_URL`, `VERCEL_BRANCH_URL`, `VERCEL_PROJECT_PRODUCTION_URL` — postavlja ih Vercel, ne korisnik). Tuđe adrese se i dalje odbijaju; 3 nova testa u `u2-chat-guards.test.ts`.
+- **Lokalno:** `.env.local` (gitignored) dobio je isti testni ključ forme. Chat lokalno bez Telegram ključa piše u `.messages/inbox.jsonl`, ne puca.
+- **Testovi na Windowsu:** e2e je pokretao `node_modules/.bin/next` i `npm` bez shella (radi samo na Linux/Mac). Sada ide preko `node node_modules/next/dist/bin/next` i `shell` na Windowsu. Test buildovi prazne i `..._KEY_OVERRIDE`, da im `.env.local` ne podmetne ključ.
+- **W6.03** je provjeravao da se u `site.ts` od `c791aec` mijenjao samo intro red. Novi tekstovi su namjerni, pa sada čuva samo GDPR tekstove (`privacyNotice`, `consentLabel`), koji su netaknuti.
+- Provjereno: `tsc` čist · `npm run test:unit` 238 prošlo / 1 preskočen · Playwright 43 prošlo / 3 preskočena (pravo slanje maila i Telegrama) · `check-repo-hygiene` ok · `npm audit` bez high/critical · prebuild provjera slika Novosti ok.
 
 ### 7. Pomoćne skripte (`scripts/`)
 - `scrape-ig*.mjs` — preuzimanje objava i slika sa Instagrama za Novosti.
@@ -51,9 +53,11 @@ Baza: `c791aec` (lokalni vrh brancha `Motion-Chat-Forma-V2-SemifinalVersion`).
 - Sajt ima novu sekciju **Novosti** sa deset Kerimovih skorašnjih aktivnosti (most Ćumurija, igralište OŠ Vrhbosna, ulica Za Beglukom, Dan državnosti…). Svaka vijest vodi na originalnu objavu.
 - Tekstovi o Kerimu, Općinskom vijeću i inicijativama su prepisani — topliji, jasniji i tačniji.
 - Uvodna animacija (spuštanje iz svemira na Vijećnicu) je napravljena iznova: ima oblake, atmosferu i radi isto na telefonu kao na računaru.
-- Forma za inicijative trenutno šalje na testnu adresu. Prije puštanja u javnost treba je prebaciti na Kerimov e-mail.
+- Sajt je dobio zaštitu: forma ima "nisam robot" provjeru, chat odbija sumnjive i prevelike zahtjeve, a browser dobija stroža sigurnosna pravila.
+- Forma i dalje šalje na testnu adresu (sa "[TEST]" u naslovu). Prije puštanja u javnost treba je prebaciti na Kerimov e-mail.
 
 ## Otvoreno
 - Kerim treba potvrditi izbor deset vijesti.
-- Produkcijski Web3Forms ključ.
-- Spajanje sa sigurnosnim paketom sa GitHuba (PR #2).
+- Produkcijski Web3Forms ključ (Kerimov e-mail) → Vercel `NEXT_PUBLIC_WEB3FORMS_KEY`, obrisati `_OVERRIDE`; captcha uključiti i u Web3Forms dashboardu.
+- Upstash env za dijeljene rate limite (bez njih chat radi, limiti su po instanci).
+- Pravi submit forme (captcha) provjerava se rukom na preview-u.

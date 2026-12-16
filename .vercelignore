@@ -1,0 +1,10 @@
+.messages/
+.dev.log
+.shots/
+scripts/shots/
+.claude/
+report/
+test-results/
+.env*
+!.env.int.example
+.vercel

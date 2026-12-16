@@ -44,11 +44,11 @@ export const hero = {
   eyebrow: "Općina Stari Grad · Sarajevo",
   /* Shown under the crest during the intro, where the two coats of arms are
      both in play — so it names him and both tiers of government. */
-  introCaption: "Kerim Smailbegović · · · Općina Stari Grad",
+  introCaption: "Kerim Smailbegović · Općina Stari Grad",
   /* The same line split for the crest screen, where the name sits ABOVE the
      shield and the two tiers of government below it. */
   introName: "Kerim Smailbegović",
-  introTiers: " · Općina Stari Grad ·",
+  introTiers: "Općina Stari Grad",
   headline: "VAŠ GLAS U VIJEĆU",
   sub: "Dopredsjedavajući Općinskog vijeća Stari Grad Sarajevo. Zastupam interese građana, pokrećem inicijative i zagovaram konkretna riješenja za probleme naše zajednice.",
   /* PNG, not JPEG: the hero portrait carries a feathered alpha edge so it
