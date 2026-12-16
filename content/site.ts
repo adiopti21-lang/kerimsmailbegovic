@@ -24,7 +24,7 @@ export const profile = {
   slogan: "Vaš glas u Vijeću",
 
   tagline:
-    "Vijeće odlučuje o Starom Gradu. Vi odlučujete o Vijeću. Moj posao je da ta dva budu povezana svaki dan, a ne samo na izborima.",
+    "Općina donosi odluke koje oblikuju svakodnevni život u Starom Gradu. Vi odlučujete ko će vas predstavljati. Moj zadatak je da budem vaša veza s Općinom, ne samo kroz rad u Općinskom vijeću, već i svakodnevnim kontaktom s građanima, slušanjem njihovih potreba, prepoznavanjem problema i zalaganjem da se njihovi prijedlozi i inicijative pretvore u konkretna rješenja."
 } as const;
 
 /* ------------------------------------------------------------------- NAV */
@@ -50,7 +50,7 @@ export const hero = {
   introName: "Kerim Smailbegović",
   introTiers: " · Općina Stari Grad ·",
   headline: "VAŠ GLAS U VIJEĆU",
-  sub: "Dopredsjedavajući Općinskog vijeća Stari Grad Sarajevo. Pitanje koje pošaljete danas ide na dnevni red — ne u ladicu.",
+  sub: "Dopredsjedavajući Općinskog vijeća Stari Grad Sarajevo. Zastupam interese građana, pokrećem inicijative i zagovaram konkretna riješenja za probleme naše zajednice.",
   /* PNG, not JPEG: the hero portrait carries a feathered alpha edge so it
      merges with the cityscape instead of sitting on it as a rectangle. */
   portrait: "/images/kerim-portrait.png",
@@ -87,6 +87,11 @@ export const hero = {
       label: "Zvanični izvori",
       href: "#izvori",
       note: "Statut, dokumenti, Općina",
+    },
+    {
+      label: "Novosti",
+      href: "#novosti",
+      note: "Teren, sjednice, rezultati",
     },
   ],
 };
@@ -179,9 +184,10 @@ export const mjesneZajednice = [
 export const biography = {
   heading: "Ko sam ja",
   paragraphs: [
-    "Moje ime je Kerim Smailbegović - Magistar Političkih Nauka univerziteta u Sarajevu, inače specijalizovan u odsjeku politologije. Obnašam funkciju vijećnika u Općinskom vijeću Stari Grad Sarajevo, izabran na lokalnim izborima u oktobru 2024. godine ispred političke stranke Narod i Pravda. Vijeće opštine je odlučilo da budem izabran za dopredsjedavajućeg OVSG.",
-    "Općinsko vijeće broji 31 vijećnika i odlučuje o stvarima koje se vide na ulici: o budžetu općine, o prostornom uređenju, o komunalnoj infrastrukturi i o subvencijama. Stari Grad je površinom najveća općina u gradskom području Sarajeva — 49,69 km², sa 16 mjesnih zajednica koje se protežu od Baščaršije do Mošćanice.",
-    "Funkcija dopredsjedavajućeg nije počasna titula. To je mjesto sa kojeg se određuje šta dolazi na dnevni red. Moj posao je da tu dođe i ono što građanin prijavi iz svoje ulice.",
+    "Moje ime je Kerim Smailbegović, magistar političkih nauka Univerziteta u Sarajevu, Fakulteta političkih nauka, Odsjek za politologiju, smjer Upravljanje državom.\nObavljam funkciju vijećnika u Općinskom vijeću Stari Grad Sarajevo, na koju sam izabran na Lokalnim izborima u oktobru 2024. godine, kao kandidat političke stranke Narod i Pravda.\nOdlukom Općinskog vijeća Stari Grad Sarajevo izabran sam za dopredsjedavajućeg Općinskog vijeća Stari Grad Sarajevo.",
+    "Funkcija dopredsjedavajućeg Općinskog vijeća nije samo formalna odgovornost. Ona podrazumijeva aktivno učešće u organizaciji i usmjeravanju rada Vijeća, uključujući i kreiranje dnevnog reda. Moj cilj je da potrebe građana, njihovi prijedlozi i problemi iz svakodnevnog života budu prepoznati i zastupljeni u radu Općinskog vijeća, a posebno da svaki opravdan zahtjev iz naše mahale dobije priliku da postane konkretna inicijativa i rješenje.",
+    "Općinsko vijeće Stari Grad Sarajevo broji 31 vijećnika i donosi odluke koje direktno utiču na svakodnevni život građana.",
+    "Stari Grad je površinom najveća općina u gradskom području Sarajeva. Prostire se na 49,69 km² i obuhvata 16 mjesnih zajednica, od Baščaršije do Mošćanice.",
   ],
 portrait: "/images/kerim-bio.jpg",
 academicLinks: [
@@ -195,6 +201,173 @@ academicLinks: [
     href: "https://fpn.unsa.ba/b/odbrana-zavrsnog-magistarskog-rada-kandidata-kinje-smailbegovic-kerim/",
   },
 ],
+};
+
+/* ---------------------------------------------------------------- NOVOSTI */
+/* Ten recent items, newest first. DRAFT selection — Kerim picks which stay.
+
+   Sources (read 10.12.2026), every text a shortened version of the source,
+   nothing added that the source does not say:
+     - Kerim's own Instagram (@smailbegovic.kerim). Logged out, Instagram
+       shows only his 12 latest posts; personal ones (birthday, Bajram,
+       "Sarajevo ❤️", chess photo) are left out. Ćumurija is a collab post
+       by Grad Sarajevo that appears on his profile.
+     - starigrad.ba news that name him (4 items) — needed to reach ten,
+       because the 12 visible posts hold only 6 work items.
+
+   COVERS — PRAVILO: every cover must be sharp and never upscaled.
+   scripts/check-news-images.mjs runs before every build and stops it if a
+   cover fails. Use the full-size photo (Instagram post page / starigrad.ba
+   gallery original), never the 640px grid thumbnail or og:image.
+   `focus` = CSS object-position, so the person stays in the portrait crop.
+
+   To add one: newest first, image into /public/images/novosti/. */
+
+export type NewsItem = {
+  id: string;
+  date: string; // ISO yyyy-mm-dd
+  tag: string;
+  title: string;
+  excerpt: string;
+  image: string;
+  imageAlt: string;
+  /** CSS object-position for the portrait crop; default "50% 40%". */
+  focus?: string;
+  href: string;
+};
+
+export const news: {
+  eyebrow: string;
+  heading: string;
+  intro: string;
+  items: NewsItem[];
+} = {
+  eyebrow: "Novosti",
+  heading: "Aktuelne aktivnosti",
+  intro:
+    "Pregled rada u Općinskom vijeću i aktivnosti u zajednici — sjednice, realizovane inicijative i projekti u Starom Gradu.",
+  items: [
+    {
+      id: "cumurija",
+      date: "2026-12-09",
+      tag: "Infrastruktura",
+      title: "Počela sanacija mosta Ćumurija",
+      excerpt:
+        "Ozvaničen je početak radova na sanaciji mosta Ćumurija. Grad Sarajevo izdvojio je 200.000 KM, na osnovu Sporazuma o sufinansiranju s Općinom Stari Grad.",
+      image: "/images/novosti/cumurija-most-hd.jpg",
+      imageAlt: "Most Ćumurija na Miljacki iz zraka, s gradilištem pod zaštitnim šatorom",
+      focus: "50% 55%",
+      href: "https://www.instagram.com/city_of_sarajevo/p/DguvEaJDQ2P/",
+    },
+    {
+      id: "vrhbosna",
+      date: "2026-12-04",
+      tag: "Djeca i obrazovanje",
+      title: "Završeno igralište OŠ „Vrhbosna“",
+      excerpt:
+        "Rekonstrukcija školskog igrališta završena je u saradnji s Gradom Sarajevom i federalnim ministarstvima. Početak radova obišli smo s gradonačelnikom početkom godine.",
+      image: "/images/novosti/os-vrhbosna-hd.jpg",
+      imageAlt: "Kerim Smailbegović i gradonačelnik Sarajeva na igralištu OŠ Vrhbosna",
+      focus: "48% 40%",
+      href: "https://www.instagram.com/smailbegovic.kerim/p/Dgh-DDBoRi9/",
+    },
+    {
+      id: "za-beglukom",
+      date: "2026-11-27",
+      tag: "Inicijativa realizovana",
+      title: "Asfaltirana ulica Za Beglukom",
+      excerpt:
+        "Na zahtjev građana podnio sam inicijativu na 11. redovnoj sjednici. Dio ulice od broja 2 do broja 40 je asfaltiran — građani su dobili uređeniju i sigurniju ulicu.",
+      image: "/images/novosti/za-beglukom-hd.jpg",
+      imageAlt: "Kerim Smailbegović u obilasku asfaltirane ulice Za Beglukom",
+      focus: "42% 45%",
+      href: "https://www.instagram.com/smailbegovic.kerim/p/DgPZKxOCn60/",
+    },
+    {
+      id: "dan-drzavnosti",
+      date: "2026-11-25",
+      tag: "Dan državnosti",
+      title: "Zastava BiH podignuta na Humu",
+      excerpt:
+        "Za Dan državnosti Bosne i Hercegovine, predsjedavajući Općinskog vijeća Seid Škaljić i dopredsjedavajući Kerim Smailbegović prisustvovali su podizanju zastave na brdu Hum.",
+      image: "/images/novosti/dan-drzavnosti-hd.jpg",
+      imageAlt: "Kerim Smailbegović na obilježavanju Dana državnosti BiH",
+      focus: "62% 35%",
+      href: "https://starigrad.ba/dan-drzavnosti-bih-delegacija-opcine-stari-grad-odala-pocast-na-spomen-obiljezjima-2/",
+    },
+    {
+      id: "takse-kladionice",
+      date: "2026-11-24",
+      tag: "21. sjednica",
+      title: "Veće komunalne takse za kladionice",
+      excerpt:
+        "Usvojene su izmjene Odluke o visini komunalnih taksi: godišnje takse za prostore s igrama na sreću rastu na 50.000 do 65.000 KM. Prihod ide u projekte za građane.",
+      image: "/images/novosti/komunalne-takse-hd.jpg",
+      imageAlt: "Kerim Smailbegović glasa „ZA“ na 21. redovnoj sjednici Općinskog vijeća",
+      focus: "50% 45%",
+      href: "https://www.instagram.com/smailbegovic.kerim/p/DgIyrGhimrU/",
+    },
+    {
+      id: "karpos-tutin",
+      date: "2026-11-07",
+      tag: "Saradnja",
+      title: "Karpoš i Tutin: partnerstva Starog Grada",
+      excerpt:
+        "Načelnik Irfan Čengić i dopredsjedavajući Kerim Smailbegović prisustvovali su obilježavanju 50 godina Opštine Karpoš u Skoplju. Potpisan je i Sporazum o bratimljenju s Opštinom Tutin.",
+      image: "/images/novosti/karpos-tutin-hd.jpg",
+      imageAlt: "Svečana akademija povodom 50 godina Opštine Karpoš u Skoplju",
+      focus: "45% 40%",
+      href: "https://starigrad.ba/podrska-projektu-za-tutin-i-obiljezeno-50-godina-opstine-karpos/",
+    },
+    {
+      id: "komunalno-preduzece",
+      date: "2026-10-27",
+      tag: "Komunalni red",
+      title: "Modernizacija komunalnog preduzeća",
+      excerpt:
+        "Neke od mojih inicijativa doprinijele su modernizaciji općinskog komunalnog preduzeća. Ulaganje u opremu, vozila i uslove rada je ulaganje u čist Stari Grad.",
+      image: "/images/novosti/komunalno-preduzece-hd.jpg",
+      imageAlt: "Pranje javnih površina kod Sebilja na Baščaršiji",
+      focus: "55% 50%",
+      href: "https://www.instagram.com/smailbegovic.kerim/p/DfAp7J5CkKP/",
+    },
+    {
+      id: "djeca-sarajeva",
+      date: "2026-10-23",
+      tag: "Djeca i obrazovanje",
+      title: "81 godina JU „Djeca Sarajeva“",
+      excerpt:
+        "U ime Općine Stari Grad, svečanom obilježavanju 81. godišnjice ustanove koja decenijama brine o odgoju i obrazovanju najmlađih prisustvovao je Kerim Smailbegović.",
+      image: "/images/novosti/djeca-sarajeva-hd.jpg",
+      imageAlt: "Kerim Smailbegović na svečanosti 81. godišnjice JU Djeca Sarajeva",
+      focus: "38% 35%",
+      href: "https://starigrad.ba/obiljezena-81-godisnjica-ju-djeca-sarajeva/",
+    },
+    {
+      id: "mentalno-zdravlje",
+      date: "2026-10-08",
+      tag: "Zajednica",
+      title: "Zahvalnica Općini za podršku",
+      excerpt:
+        "Na svečanom prijemu povodom Dana mentalnog zdravlja u Brusa Bezistanu, Kerim Smailbegović je u ime Općine primio zahvalnicu Udruženja Menssana za podršku i saradnju.",
+      image: "/images/novosti/mentalno-zdravlje-hd.jpg",
+      imageAlt: "Kerim Smailbegović prima zahvalnicu Udruženja Menssana",
+      focus: "24% 45%",
+      href: "https://starigrad.ba/svecani-prijem-povodom-dana-mentalnog-zdravlja/",
+    },
+    {
+      id: "skup-nip",
+      date: "2026-04-22",
+      tag: "Narod i Pravda",
+      title: "Rezultati i pravci djelovanja",
+      excerpt:
+        "U prepunoj sali Općinskog vijeća održan je skup Narod i Pravda Stari Grad, na kojem su predstavljeni rezultati rada i pravci daljeg djelovanja.",
+      image: "/images/novosti/skup-nip-hd.jpg",
+      imageAlt: "Kerim Smailbegović za govornicom na skupu Narod i Pravda Stari Grad",
+      focus: "58% 35%",
+      href: "https://www.instagram.com/smailbegovic.kerim/p/DXcnlbljjbI/",
+    },
+  ],
 };
 
 /* ------------------------------------------------------------- PRIORITIES */
@@ -293,7 +466,7 @@ export type Initiative = {
 export const initiatives = {
   heading: "Inicijative i vijećnička pitanja",
   intro:
-    "Vijećnička inicijativa je formalni prijedlog koji vijećnik podnosi Vijeću — od sanacije jedne ulice do izmjene općinske odluke.",
+    "Vijećnička inicijativa je jedan od načina da se problemi s kojima se građani svakodnevno susreću pretvore u konkretne prijedloge za njihovo rješavanje. Bilo da se radi o oštećenoj ulici, neuređenoj javnoj površini ili problemima s komunalnim uslugama, važno je da se svaki opravdan zahtjev građana čuje i pokrene kroz rad Općinskog vijeća. Upravo tako svakodnevni problemi mogu postati konkretne promjene u našim naseljima.",
   registerLabel: "SPISAK PODNESENIH INICIJATIVA I VIJEĆNIČKIH PITANJA",
   registerUrl: "/spisak-inicijativa.pdf",
 
@@ -424,7 +597,7 @@ export const officialSources: {
 export const contact = {
   heading: "Predložite inicijativu",
   intro:
-    "Vijećnička inicijativa je formalni prijedlog koji ide pred Općinsko vijeće — od sanacije jednog stepeništa do izmjene općinske odluke. Ako u vašoj ulici, zgradi ili mjesnoj zajednici postoji problem koji općina može riješiti, opišite ga.",
+    "Imate problem u svojoj ulici, zgradi ili mjesnoj zajednici? Obratite mi se i podijelite svoj prijedlog. Zajedno ga možemo uputiti nadležnim općinskim službama i pokrenuti aktivnosti na njegovom rješavanju.",
   ctaLabel: "Predložite inicijativu",
   /* The formal route is the form in the Inicijative section; the chat is the
      quick one. Said once here so a citizen picks the right door. */

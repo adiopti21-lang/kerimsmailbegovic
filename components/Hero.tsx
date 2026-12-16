@@ -203,10 +203,10 @@ export default function Hero() {
         className="material-quicknav relative z-10 border-t border-white/12 bg-ink/55 backdrop-blur-[12px] backdrop-saturate-[160%]"
       >
         <div data-chat-stop="top-only" aria-hidden="true" className="h-0" />
-        {/* border-b closes the run on mobile so all three cells are bounded
+        {/* border-b closes the run on mobile so all four cells are bounded
             top and bottom; on md the cells sit side by side and the rule
             would just be a stray line under the hero. */}
-        <div className="shell grid divide-y divide-white/12 border-b border-white/12 md:grid-cols-3 md:divide-x md:divide-y-0 md:border-b-0">
+        <div className="shell grid divide-y divide-white/12 border-b border-white/12 md:grid-cols-4 md:divide-x md:divide-y-0 md:border-b-0">
           {hero.quickNav.map((item, i) => (
             <motion.div
               key={item.href}
@@ -223,9 +223,9 @@ export default function Hero() {
                   a gap there would read as a mistake. */}
               <Link
                 href={item.href}
-                className="group flex items-center justify-between gap-4 py-5 transition-colors duration-200 hover:bg-white/[0.06] md:justify-center md:gap-8 md:px-7"
+                className="group flex items-center justify-between gap-4 py-5 transition-colors duration-200 hover:bg-white/[0.06] md:h-full md:gap-3 md:px-4 xl:justify-center xl:gap-6 xl:px-6"
               >
-                <span className="md:w-[13.5rem]">
+                <span className="min-w-0 xl:w-[12rem]">
                   <span className="font-display block text-lg leading-tight text-white">
                     {item.label}
                   </span>

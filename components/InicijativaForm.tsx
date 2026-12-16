@@ -24,7 +24,9 @@ import { contact, initiativeForm as t } from "@/content/site";
    appears and is sent as "attachment" (5 MB default limit).
    ========================================================================== */
 
-const WEB3FORMS_ACCESS_KEY = "OVDJE_CE_KORISNIK_UBACITI_KLJUC";
+/* TEST ključ (forma kerim-site-test → adi.opti21@gmail.com). Za produkciju:
+   napraviti novu formu na Kerimov e-mail i zamijeniti ovaj ključ. */
+const WEB3FORMS_ACCESS_KEY = "504c8153-731c-4a81-b0fd-36dc29ceb9bc";
 const ATTACHMENTS_ENABLED = false;
 
 const input =
@@ -64,7 +66,7 @@ export default function InicijativaForm() {
     if (busy) return;
     setError("");
 
-    if (WEB3FORMS_ACCESS_KEY === "OVDJE_CE_KORISNIK_UBACITI_KLJUC") {
+    if (!WEB3FORMS_ACCESS_KEY) {
       setError(t.notConfigured);
       return;
     }

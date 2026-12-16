@@ -2,6 +2,7 @@ import Hero from "@/components/Hero";
 import Marquee from "@/components/Marquee";
 import Stats from "@/components/Stats";
 import Biography from "@/components/Biography";
+import News from "@/components/News";
 import Priorities from "@/components/Priorities";
 import Initiatives from "@/components/Initiatives";
 import OfficialSources from "@/components/OfficialSources";
@@ -14,6 +15,7 @@ export default function HomePage() {
       <Marquee />
       <Stats />
       <Biography />
+      <News />
       <Priorities />
       <Initiatives />
       <OfficialSources />
