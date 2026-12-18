@@ -16,10 +16,16 @@
      - At rest it turns slowly, forever. Three copies of the list sit side by
        side and the offset wraps inside the middle copy, so there is never an
        empty edge and never a visible jump.
-     - The first time the section comes into view the wheel sweeps in from
-       the right and settles with a spring; the heading words rise as it does.
-     - Mouse over it, finger on it, keyboard focus inside it, or the band out
-       of view → it stops; it picks up RESUME_MS after the last touch.
+     - No entrance move. On mount the first card is centred (measure(), in a
+       layout effect, before the first paint) and the drift starts on the very
+       next frame — whether or not the section is on screen. There used to be
+       a sweep in from the right on first view (raw parked 3.5 cards away and
+       sprung home over 1.7 s, then RESUME_MS of stillness): that was the
+       sudden jump, the fast catch-up and the long wait. Arriving by the nav
+       link or by scrolling now finds the same wheel at the same speed.
+     - Mouse over it, finger on it or keyboard focus inside it → it stops; it
+       picks up RESUME_MS after the last touch. It only ever moves `raw` —
+       nothing here scrolls the page.
      - Drag / swipe carries it; on release it is thrown with the hand's
        velocity (lib/motion `project`, the short 0.99 deceleration) and lands
        with a card centred. A click on a side card centres it instead of
@@ -45,7 +51,6 @@ import {
   animate,
   motion,
   useAnimationFrame,
-  useInView,
   useMotionValue,
   useMotionValueEvent,
   useReducedMotion,
@@ -116,9 +121,6 @@ export default function News() {
   const viewportRef = useRef<HTMLDivElement>(null);
   const firstCardRef = useRef<HTMLAnchorElement>(null);
 
-  const inView = useInView(sectionRef, { margin: "0px 0px -10% 0px" });
-  const bandInView = useInView(viewportRef, { once: true, margin: "0px 0px -20% 0px" });
-
   const geo = useRef<Geometry>({ step: 400, setW: 400 * n, offset: 0 });
   const [ready, setReady] = useState(false);
 
@@ -137,7 +139,6 @@ export default function News() {
   const dragged = useRef(false);
   const resumeAt = useRef(0);
   const anim = useRef<AnimationPlaybackControls | null>(null);
-  const entered = useRef(false);
 
   const [active, setActive] = useState(0);
   const activeRef = useRef(0);
@@ -181,14 +182,14 @@ export default function News() {
 
   /* Spring to an absolute raw value, optionally carrying the hand's speed. */
   const glide = useCallback(
-    (target: number, velocity = 0, opts?: { bounce: number; duration: number }) => {
+    (target: number, velocity = 0) => {
       anim.current?.stop();
       /* SPRING_UI for arrows and ticks; a throw gets a little more room and
          a touch of overshoot, because the hand already gave it momentum. */
       const controls = animate(raw, target, {
         type: "spring",
-        bounce: opts?.bounce ?? (velocity ? 0.14 : SPRING_UI_BOUNCE),
-        duration: opts?.duration ?? (velocity ? 0.7 : SPRING_UI_DURATION + 0.15),
+        bounce: velocity ? 0.14 : SPRING_UI_BOUNCE,
+        duration: velocity ? 0.7 : SPRING_UI_DURATION + 0.15,
         velocity,
       });
       anim.current = controls;
@@ -214,24 +215,25 @@ export default function News() {
     [glide, n, raw],
   );
 
-  /* --------------------------------------------------- entrance sweep */
-  useEffect(() => {
-    if (reduce || !ready || !bandInView || entered.current) return;
-    entered.current = true;
-    const g = geo.current;
-    const home = -g.setW; // first item centred
-    raw.set(home + 3.5 * g.step);
-    glide(home, 0, { bounce: 0.18, duration: 1.7 });
-  }, [reduce, ready, bandInView, glide, raw]);
-
   /* ------------------------------------------------------------- drift */
-  useAnimationFrame((_, delta) => {
-    if (reduce || !ready || !inView || !entered.current) return;
+  /* Runs from the first frame after measure(), not from first view: the
+     wheel is already turning, at the same speed, wherever the reader comes
+     from. A hidden tab gets no frames, and the clamp below keeps the return
+     from leaping.
+     Elapsed time comes from the frame timestamp, not from Motion's `delta`:
+     Motion caps `delta` at 40 ms, so on any slower frame (smooth scroll after
+     a nav click, image decode, a weak phone) the wheel lost distance and
+     visibly slowed down. The speed is now the same at any frame rate. */
+  const lastT = useRef<number | null>(null);
+  useAnimationFrame((t) => {
+    const prevT = lastT.current;
+    lastT.current = t;
+    if (reduce || !ready || prevT === null) return;
     if (hovering.current || holding.current || focusInside.current || anim.current) return;
     if (performance.now() < resumeAt.current) return;
     const g = geo.current;
-    // Clamp delta: a tab coming back from the background reports seconds.
-    const d = Math.min(delta, 64);
+    // A tab coming back from the background reports seconds.
+    const d = Math.min(t - prevT, 250); // ≤ 9.5 px, never a visible jump
     raw.set(wrap(-2 * g.setW, -g.setW, raw.get() - (DRIFT_PX_PER_S * d) / 1000));
   });
 
@@ -454,6 +456,10 @@ export default function News() {
                       item={item}
                       cardRef={live && i === 0 ? firstCardRef : undefined}
                       hidden={!live}
+                      /* Centred card and its two neighbours are on screen
+                         from the first frame; the rest load lazily as the
+                         drift brings them in. */
+                      eager={live && (i === 0 || i === 1 || i === n - 1)}
                       raw={raw}
                       geo={geo}
                       slot={c * n + i}
@@ -500,6 +506,7 @@ function WheelCard({
   item,
   cardRef,
   hidden,
+  eager,
   raw,
   geo,
   slot,
@@ -509,6 +516,7 @@ function WheelCard({
   item: NewsItem;
   cardRef?: Ref<HTMLAnchorElement>;
   hidden: boolean;
+  eager: boolean;
   raw: MotionValue<number>;
   geo: RefObject<Geometry>;
   slot: number;
@@ -547,7 +555,7 @@ function WheelCard({
       style={{ rotateY, scale, z, x: pullX, transformPerspective: PERSPECTIVE }}
       className="group relative block aspect-[3/4] w-[72vw] max-w-[380px] shrink-0 overflow-hidden bg-ink shadow-[0_30px_60px_-20px_rgba(0,0,0,0.7)] sm:w-[330px] xl:w-[370px]"
     >
-      <CardBody item={item} coverX={coverX} coverScale={coverScale} excerpt={excerpt} excerptY={excerptY} rule={rule} />
+      <CardBody item={item} eager={eager} coverX={coverX} coverScale={coverScale} excerpt={excerpt} excerptY={excerptY} rule={rule} />
       <motion.span aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[#050b16]" style={{ opacity: veil }} />
     </motion.a>
   );
@@ -570,6 +578,7 @@ function NewsCard({ item, ref, className = "" }: { item: NewsItem; ref?: Ref<HTM
 
 function CardBody({
   item,
+  eager = false,
   coverX,
   coverScale,
   excerpt,
@@ -577,6 +586,7 @@ function CardBody({
   rule,
 }: {
   item: NewsItem;
+  eager?: boolean;
   coverX?: MotionValue<number>;
   coverScale?: MotionValue<number>;
   excerpt?: MotionValue<number>;
@@ -593,6 +603,7 @@ function CardBody({
           src={item.image}
           alt={item.imageAlt}
           fill
+          loading={eager ? "eager" : "lazy"}
           draggable={false}
           /* Generous on purpose: the cover is drawn up to ~1.2× the card
              (parallax margin + off-centre zoom), so a card-sized request

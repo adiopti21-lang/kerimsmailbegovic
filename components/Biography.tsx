@@ -58,7 +58,7 @@ export default function Biography() {
                           href={link.href}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="link-underline text-[13px] font-medium italic leading-relaxed text-signal-ink hover:text-signal md:text-[14px]"
+                          className="initiative-note link-underline block w-full text-center text-[13px] font-medium italic leading-relaxed text-signal-ink hover:text-signal md:text-[14px]"
                         >
                           {link.label}
                         </a>

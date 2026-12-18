@@ -19,6 +19,7 @@ const IntroExperience = dynamic(() => import("./IntroExperience"), { ssr: false 
 export const introInitScript = `
 (function(){
   try {
+    if (location.pathname !== '/') return;
     var p = new URLSearchParams(location.search).get('intro');
     var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     var play = p === '0' || (p !== '1' && reduce) ? false : true;
@@ -33,8 +34,11 @@ export const introInitScript = `
 })();
 `;
 
+/* Home page only. A shared link to /kolumne/… or /hvala must open on the
+   text, not on a ~9.7 s flight from orbit. */
 function shouldPlay() {
   try {
+    if (window.location.pathname !== "/") return false;
     const p = new URLSearchParams(location.search).get("intro");
     if (p === "1") return true;
     if (p === "0") return false;

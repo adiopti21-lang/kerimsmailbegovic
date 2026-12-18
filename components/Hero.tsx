@@ -1,8 +1,6 @@
 "use client";
 
-import Link from "next/link";
 import Image from "next/image";
-import { ArrowRight } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
 import SarajevoBackdrop from "./SarajevoBackdrop";
 import PortraitFrame from "./PortraitFrame";
@@ -20,7 +18,7 @@ export default function Hero() {
 
   /* Each piece enters from the edge it lives nearest: the bar drops from the
      top, the headline comes in from the left it is set against, the portrait
-     from the right, the quick-nav up from the bottom. Anything travelling the
+     from the right, the mobile mandate band up from the bottom. Anything travelling the
      "wrong" way would read as a cut, which is the whole thing being avoided. */
   const enter = (from: "top" | "bottom" | "left" | "right", delay = 0) => {
     if (reduce) return { initial: false as const, animate: { opacity: 1, x: 0, y: 0 } };
@@ -40,7 +38,7 @@ export default function Hero() {
   };
 
   return (
-    <section className="relative flex min-h-[100svh] flex-col overflow-hidden bg-ink pt-[72px]">
+    <section className="relative flex min-h-[60svh] flex-col overflow-hidden bg-ink pt-[72px]">
       <SarajevoBackdrop />
 
       {/* Identity strip — drops from the top edge.
@@ -130,8 +128,8 @@ export default function Hero() {
       {/* Phone: pt-4, not py-12 — the headline lifted ~32px so it clears the
           mountain ridge in the backdrop instead of sitting on it (the ridge
           lands ~205px down on a 430px phone; "just above the hill"). */}
-      <div className="shell relative z-10 flex flex-1 items-center pb-12 pt-4 md:py-16">
-        <div className="grid w-full items-center gap-12 lg:grid-cols-[1.55fr_0.45fr]">
+      <div className="shell relative z-10 flex flex-1 items-center pb-6 pt-4 md:py-10">
+        <div className="grid w-full items-center gap-6 md:gap-10 lg:grid-cols-[1.55fr_0.45fr]">
           <div>
             <h1 className="font-display t-mega text-[length:var(--text-mega)] leading-[0.94] text-white">
               {words.map((word, i) => (
@@ -157,7 +155,7 @@ export default function Hero() {
 
             <motion.p
               {...enter("left", 0.5)}
-              className="mt-7 max-w-[54ch] text-lg leading-relaxed text-white/85 md:text-xl"
+              className="mt-5 max-w-[54ch] md:mt-7 text-lg leading-relaxed text-white/85 md:text-xl"
             >
               {hero.sub}
             </motion.p>
@@ -166,13 +164,13 @@ export default function Hero() {
           {/* Shown on every size now. It used to be lg-only, which left phones
               — most of the audience — with a hero that never showed his face.
               On a single column it sits right-aligned under the text, filling
-              the empty stretch above the quick-nav rather than pushing the
+              the empty stretch above the mandate band rather than pushing the
               page taller. The -1.5cm lift is desktop-only: on mobile it is
               in normal flow, so a negative top margin would just collide with
               the paragraph above. */}
           <motion.div
             {...enter("right", 0.32)}
-            className="ml-auto mr-2 mt-1 w-[62%] max-w-[230px] sm:max-w-[260px] lg:mr-[1.5cm] lg:mt-0 lg:w-full lg:max-w-[280px] lg:-mt-[1.5cm]"
+            className="ml-auto mr-2 mt-1 w-[42%] max-w-[165px] sm:max-w-[240px] lg:mr-[1.5cm] lg:mt-0 lg:w-full lg:max-w-[250px] lg:-mt-[1.5cm]"
           >
             <PortraitFrame
               src={hero.portrait}
@@ -191,65 +189,17 @@ export default function Hero() {
         </div>
       </div>
 
-      {/* Quick-nav — rises from the bottom edge. */}
-      <motion.nav
-        aria-label="Brzi pregled"
+      {/* MOBILE ONLY. "Mandat 2024–2028" is hidden below md because the identity
+          strip has no room for it there, so it sits in its own band at the foot
+          of the hero. Centred, same glint as on desktop, with a hairline either
+          side that breathes with it. The h-0 marker keeps the chat launcher
+          clear of the top of the page (see ChatWidget `data-chat-stop`). */}
+      <motion.div
         {...enter("bottom", 0.62)}
-        /* The mobile bottom padding — clearance for the floating chat
-           launcher — lives HERE, on the bar, not on the grid inside it. On
-           the grid it sat after the last cell but still inside the divided
-           run, with no rule under it, so the third row read as half a screen
-           taller than the other two. Same pixels, different owner. */
-        className="material-quicknav relative z-10 border-t border-white/12 bg-ink/55 backdrop-blur-[12px] backdrop-saturate-[160%]"
+        className="relative z-10 md:hidden"
       >
         <div data-chat-stop="top-only" aria-hidden="true" className="h-0" />
-        {/* border-b closes the run on mobile so all four cells are bounded
-            top and bottom; on md the cells sit side by side and the rule
-            would just be a stray line under the hero. */}
-        <div className="shell grid divide-y divide-white/12 border-b border-white/12 md:grid-cols-4 md:divide-x md:divide-y-0 md:border-b-0">
-          {hero.quickNav.map((item, i) => (
-            <motion.div
-              key={item.href}
-              initial={reduce ? false : { opacity: 0, y: 16 }}
-              animate={go ? { opacity: 1, y: 0 } : { opacity: 0, y: 16 }}
-              transition={{ duration: 0.7, delay: 0.72 + i * 0.09, ease: [0.22, 1, 0.36, 1] }}
-            >
-              {/* On desktop the arrow follows the text at a fixed offset
-                  instead of being pushed to the cell's right edge: pinned
-                  right it sat alone in dead space, and the three arrows landed
-                  at three different distances from their labels. A fixed text
-                  column puts all three at the same place in every cell.
-                  Mobile keeps the arrow right — the row is narrow enough that
-                  a gap there would read as a mistake. */}
-              <Link
-                href={item.href}
-                className="group flex items-center justify-between gap-4 py-5 transition-colors duration-200 hover:bg-white/[0.06] md:h-full md:gap-3 md:px-4 xl:justify-center xl:gap-6 xl:px-6"
-              >
-                <span className="min-w-0 xl:w-[12rem]">
-                  <span className="font-display block text-lg leading-tight text-white">
-                    {item.label}
-                  </span>
-                  <span className="mt-1 block text-[13px] leading-snug text-white/55">
-                    {item.note}
-                  </span>
-                </span>
-                <ArrowRight
-                  size={17}
-                  className="shrink-0 text-copper transition-transform duration-300 group-hover:translate-x-1"
-                />
-              </Link>
-            </motion.div>
-          ))}
-        </div>
-
-        {/* MOBILE ONLY. The band under the three cells used to be empty
-            clearance for the chat launcher (pb-16). "Mandat 2024–2028" is
-            hidden below md because the identity strip has no room for it
-            there, so it takes this slot instead: same height as before, the
-            launcher still clears it, and the information is no longer lost
-            on a phone. Centred in the band with the same glint as on desktop
-            plus a hairline either side that breathes with it. */}
-        <div className="flex h-16 items-center justify-center gap-4 px-6 md:hidden">
+        <div className="flex h-14 items-center justify-center gap-4 px-6">
           <motion.span
             aria-hidden="true"
             className="h-px flex-1 max-w-[72px] bg-gradient-to-r from-transparent to-copper/60"
@@ -272,7 +222,7 @@ export default function Hero() {
             style={{ transformOrigin: "left" }}
           />
         </div>
-      </motion.nav>
+      </motion.div>
 
       {hero.backdropCredit && (
         <p className="relative z-10 pb-3 pt-2 text-center text-[10px] tracking-wide text-white/35">

@@ -3,13 +3,13 @@ import { initiatives } from "@/content/site";
 import SectionHeading from "./SectionHeading";
 import Reveal from "./Reveal";
 import RuleTick from "./RuleTick";
-/* Chronological because a mandate genuinely is a sequence — the year is the
-   information here, not decoration.
-
-   The initiatives list renders only when there is something in it. See the
+/* The initiatives list renders only when there is something in it. See the
    note in content/site.ts: an empty "no initiatives filed" state on his own
-   site would say exactly the wrong thing, so the section falls back to the
-   verified mandate record instead. */
+   site would say exactly the wrong thing.
+
+   The verified mandate record ("Mandat i sjednice", chronological because a
+   mandate genuinely is a sequence) no longer lives here — it sits beside the
+   official sources in OfficialSources.tsx. */
 
 export default function Initiatives() {
   const hasItems = initiatives.items.length > 0;
@@ -108,48 +108,6 @@ export default function Initiatives() {
             ))}
           </ul>
         )}
-
-        {/* Verified mandate record. */}
-        <Reveal tier="heading" className="mt-16">
-          <p className="font-eyebrow mb-6 flex items-center gap-3 text-muted">
-            <span className="block h-px w-8 bg-copper" />
-            Mandat i sjednice
-          </p>
-        </Reveal>
-
-        <ol className="border-t border-line">
-          {initiatives.mandate.map((item, i) => (
-            <Reveal
-              key={`${item.year}-${item.title}`}
-              as="li"
-              tier="body"
-              delay={i * 0.06}
-              className="group grid gap-4 border-b border-line py-8 transition-colors duration-300 hover:bg-surface-alt md:grid-cols-[9rem_1fr] md:gap-10 md:py-10"
-            >
-              <div className="flex items-start gap-3">
-                <span
-                  aria-hidden="true"
-                  className="mt-2.5 block h-[3px] w-6 bg-copper transition-all duration-300 group-hover:w-10"
-                />
-                <span className="font-display text-2xl leading-none text-signal">
-                  {item.year}
-                </span>
-              </div>
-
-              <div>
-                <h3 className="font-display text-xl leading-snug text-body md:text-[22px]">
-                  {item.title}
-                </h3>
-                <p className="mt-3 max-w-[62ch] text-[17px] leading-relaxed text-body/70">
-                  {item.body}
-                </p>
-                <p className="mt-3 text-[13px] text-muted">
-                  Izvor: {item.source}
-                </p>
-              </div>
-            </Reveal>
-          ))}
-        </ol>
       </div>
     </section>
   );

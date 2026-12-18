@@ -34,7 +34,8 @@ export const nav = [
   { label: "Biografija", href: "/#biografija" },
   { label: "Prioriteti", href: "/#prioriteti" },
   { label: "Inicijative", href: "/#inicijative" },
-  { label: "Izvori", href: "/#izvori" },
+  { label: "Novosti", href: "/#novosti" },
+  { label: "Kolumna", href: "/#kolumne" },
   { label: "Kontakt", href: "/#kontakt" },
 ] as const;
 
@@ -69,31 +70,6 @@ export const hero = {
   grbAlt: "Grb Općine Stari Grad Sarajevo",
   grbKanton: "/images/grb-kanton-sarajevo.png",
   grbKantonAlt: "Grb Kantona Sarajevo",
-
-  /* Replaces the old CTA pair. Citizens arrive wanting one of these three;
-     the chat launcher already covers "ask a question". */
-  quickNav: [
-    {
-      label: "Prioriteti",
-      href: "#prioriteti",
-      note: "Oblasti u kojima tražim rezultat",
-    },
-    {
-      label: "Inicijative",
-      href: "#inicijative",
-      note: "Mandat, sjednice i podneseno",
-    },
-    {
-      label: "Zvanični izvori",
-      href: "#izvori",
-      note: "Statut, dokumenti, Općina",
-    },
-    {
-      label: "Novosti",
-      href: "#novosti",
-      note: "Teren, sjednice, rezultati",
-    },
-  ],
 };
 
 /* --------------------------------------------------- MOBILE MENU EMBLEMS */
@@ -196,10 +172,7 @@ academicLinks: [
       "Magistarski rad — Ideološke Atribucije i Ciljevi Libertarijanskog Anarhizma u Politici",
     href: "https://fpn.unsa.ba/b/wp-content/uploads/2023/09/IDEOLOSKE-ATRIBUCIJE-I-CILJEVI-LIBERTARIJANSKOG-ANARHIZMA-U-POLITICI-Smailbegovic-Kerim.pdf",
   },
-  {
-    label: "Odbrana završnog magistarskog rada",
-    href: "https://fpn.unsa.ba/b/odbrana-zavrsnog-magistarskog-rada-kandidata-kinje-smailbegovic-kerim/",
-  },
+  
 ],
 };
 
@@ -432,6 +405,82 @@ export const priorities: {
   },
 ];
 
+/* --------------------------------------------------------------- KOLUMNE */
+/* COL — autorski tekstovi. Svaka kolumna dobija vlastitu stranicu
+   /kolumne/[slug] (COL.READ); na naslovnoj stoji u liniji vremena uz zastavu
+   (ANIM.FLAG). Zastava je stalna — nova kolumna NE traži novu sliku.
+
+   Kako dodati kolumnu: novi objekat u `columns.items` (redoslijed nije
+   bitan, sortira se po datumu, najnovija prva). `slug` = dio URL-a, samo
+   mala slova, brojke i crtice, bez dijakritika. `body` = pasusi redom, tekst
+   tačno kako ga je autor poslao. Potpis se ne piše u `body`, stranica ga
+   ispisuje sama iz `profile.fullName`.
+
+   `date` = datum objave na stranici (ISO). */
+
+export type ColumnItem = {
+  id: string;
+  slug: string;
+  date: string; // ISO yyyy-mm-dd
+  title: string;
+  body: string[];
+};
+
+export const columns: {
+  eyebrow: string;
+  heading: string;
+  intro: string;
+  empty: string;
+  flagLabel: string;
+  readLabel: string;
+  back: string;
+  articleEyebrow: string;
+  prev: string;
+  next: string;
+  navLabel: string;
+  items: ColumnItem[];
+} = {
+  eyebrow: "Kolumne",
+  heading:
+    "Moji autorski tekstovi, mišljenja o politici, odgovornosti i zajednici.",
+  intro: "Srdačno, vaš Kerim.",
+  empty: "Prva kolumna uskoro.",
+  flagLabel: "Zastava Bosne i Hercegovine na vjetru",
+  readLabel: "Pročitaj kolumnu",
+  back: "Sve kolumne",
+  articleEyebrow: "Kolumna",
+  prev: "Starija kolumna",
+  next: "Novija kolumna",
+  navLabel: "Druge kolumne",
+  items: [
+    {
+      id: "politicka-zrelost",
+      slug: "bosnjaci-i-politicka-zrelost",
+      date: "2026-12-18",
+      title: "Bošnjaci i politička zrelost: Imamo li politički kompas?",
+      body: [
+        "Brojni politički događaji nakon održanih izbora potakli su me da napišem ovaj tekst. Ne toliko zbog rezultata političkih stranaka, promjena odnosa snaga ili međusobnih političkih obračuna, koliko zbog reakcija jednog dijela javnosti na te događaje. Reakcija koje otvaraju mnogo ozbiljnije pitanje od toga ko će obnašati vlast, a ko otići u opoziciju. Pitanje političke pismenosti, kolektivne odgovornosti i kriterija na osnovu kojih biramo ljude kojima povjeravamo upravljanje našom državom.",
+        "Budimo iskreni. \"Trojka\" je u prethodnom mandatu propustila brojne prilike. Posebno kada je riječ o jednostavnim, svakodnevnim pitanjima u Kantonu Sarajevo, gdje su građani s pravom očekivali više. Nije bilo pravovremenih reakcija u oblastima kao što je komunalna privreda, bilo je pogrešnih procjena, političkih kompromisa i odluka koje zaslužuju ozbiljnu kritiku. Niko ne treba biti zaštićen od političke odgovornosti, pa ni oni koji se predstavljaju kao alternativa ranijim politikama. Ali, ostalo je dosta mjerljivih rezultata i realizovanih projekata koji se ne mogu ignorisati. Ali, o tome je već dosta ispričano.",
+        "Međutim, kritika jedne vlasti ne znači automatski podršku svakoj alternativi. Upravo tu dolazimo do suštine problema.",
+        "Kako je moguće da dio bošnjačkog naroda i probosanski orijentiranih građana s oduševljenjem dočekuje i podržava ljude s pravosnažnim krivičnim presudama, ljude čija bi prošlost u svakom ozbiljnom demokratskom društvu predstavljala ozbiljnu prepreku za obavljanje najodgovornijih javnih funkcija? Kako je moguće da se osuđeni pojedinci slave, veličaju i prizivaju na najviše pozicije u političkom sistemu, kao da je njihova politička prošlost nevažna, a odgovornost prema javnosti potpuno nebitna?",
+        "Od kada je politički poraz jedne grupacije stranaka postao razlog da zanemarimo elementarne principe odgovornosti, integriteta i dostojanstva javne funkcije?",
+        "Da li smo zaista došli do toga da nam više nije važno ko nas predstavlja, kakvu prošlost ima, kakve vrijednosti zastupa i kakav primjer ostavlja generacijama koje dolaze? Je li dovoljno da neko glasno, populistički govori o \"nacionalnim interesima\", da bi mu se unaprijed oprostilo sve ostalo?",
+        "Posebno zabrinjava činjenica da se politička podrška sve češće zasniva na emocijama, inatu, strahu i pripadnosti, a sve manje na rezultatima, kompetencijama i odgovornosti. Politički protivnik postaje neprijatelj, a politički saveznik neko čije se greške ne propituju. Tako se gubi mogućnost racionalnog političkog izbora, a javni prostor pretvara u arenu u kojoj je važnije pobijediti protivnika nego izabrati najboljeg predstavnika.",
+        "Ovdje se nameće i jedno mnogo teže pitanje: jesu li stoljeća političkog potčinjavanja, diskriminacije, negiranja nacionalnog identiteta i borbe za vlastiti politički subjektivitet ostavila posljedice i na našu sposobnost političkog rasuđivanja?",
+        "Ne mislim da se historijsko iskustvo jednog naroda može svesti na političku nepromišljenost. Naprotiv, Bošnjaci su kroz historiju pokazali izuzetnu sposobnost očuvanja identiteta, zajednice i svijesti o pripadnosti. Ali upravo zbog tog iskustva moramo se zapitati jesmo li u političkom smislu ponekad ostali zarobljeni u obrascu odbrane, straha i traženja zaštitnika, umjesto da konačno razvijemo samopouzdanje naroda koji zna šta želi i kakve predstavnike zaslužuje.",
+        "\"Populističke galamdžije\" ne bi smjeli biti zamjena za politički razum. Ljubav prema domovini ne znači bezuslovnu podršku onima koji se na nju pozivaju. Naprotiv, što više volimo ovu zemlju, to bi naši kriteriji prema onima koji je predstavljaju morali biti strožiji.",
+        "Bošnjacima ne trebaju političke mesije. Ne trebaju nam nedodirljivi lideri, niti ljudi kojima se unaprijed opraštaju neuspjesi zato što se predstavljaju kao zaštitnici nacionalnih interesa. Trebaju nam odgovorni, obrazovani, moralni i sposobni ljudi. Ljudi koji razumiju državu, njene institucije, ekonomiju, obrazovanje, sigurnost i međunarodne odnose. Ljudi koji znaju da patriotizam nije politički slogan, nego svakodnevna odgovornost i ozbiljan strateški pristup.",
+        "Isto tako, moramo prestati poistovjećivati kritiku političkih predstavnika s napadom na narod ili državu. To je jedna od najopasnijih manipulacija u našem političkom prostoru. Nijedna stranka, nijedan lider i nijedna politička organizacija nemaju monopol nad patriotizmom. Niko nema pravo da sebe poistovjećuje s narodom, a kritiku vlastitog rada proglašava napadom na nacionalne interese.",
+        "Politička zrelost jednog naroda ne mjeri se samo njegovom sposobnošću da prepozna vanjske prijetnje i odbrani svoju državu. Mjeri se i sposobnošću da unutar vlastitih redova prepozna loše politike, odbaci kompromitirane pojedince i izabere one koji mogu ponuditi bolju perspektivu.",
+        "Možda je upravo to naš najveći politički izazov. Ne nedostatak političkih stranaka, ne nedostatak lidera, pa čak ni nedostatak političkih prilika. Već nedostatak jasnih kriterija na osnovu kojih ćemo odlučivati kome povjeravamo svoju budućnost.",
+        "Bošnjaci ne smiju pristati na to da im politički izbor bude sveden na izbor između manje ili više loših opcija. Imamo pravo zahtijevati najbolje. Imamo pravo tražiti odgovornost, integritet, znanje i rezultate. I imamo obavezu da takve kriterije primjenjujemo bez obzira na to kojoj političkoj opciji neko pripada.",
+        "Jer narod koji ne postavlja standarde svojim političkim predstavnicima vremenom počinje prihvatati njihove standarde kao vlastite.",
+        "A to je mnogo opasnije od svakog vanjskog neprijatelja. To je autodestrukcija države.",
+      ],
+    },
+  ],
+};
+
 /* --------------------------------------------------------- INICIJATIVE */
 /* ---------------------------------------------------------------------------
    HOW TO FILL THIS IN
@@ -621,14 +670,14 @@ export const contact = {
     {
       network: "instagram" as const,
       label: "Instagram",
-      handle: "@smailbegovic.kerim",
+      handle: "Instagram",
       url: "https://www.instagram.com/smailbegovic.kerim/",
     },
     {
       network: "facebook" as const,
       label: "Facebook",
       handle: "",
-      url: "", // TODO: awaiting the profile URL
+      url: "https://www.facebook.com/share/1DgQPoXvrR/",
     },
   ],
 };
@@ -660,6 +709,6 @@ export const siteMeta = {
   title: `${profile.fullName} — ${profile.role}, ${profile.municipality}`,
   description:
     "Zvanična stranica Kerima Smailbegovića, dopredsjedavajućeg Općinskog vijeća Stari Grad Sarajevo. Prioriteti, rad u Vijeću i direktan kanal za pitanja građana.",
-  url: "https://kerimsmailbegovic.ba",
+  url: "https://www.smailbegovic.ba",
   locale: "bs_BA",
 };

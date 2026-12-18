@@ -850,3 +850,58 @@ html.theme-sweep body {
     box-shadow: 0 0 12px rgba(111, 154, 255, 0.18);
   }
 }
+
+/* ============================================================
+   Column divider — "Mandat i sjednice" | "Gdje provjeriti" (SRC)
+   Hairline in --color-muted at 60 %, so it is a theme token and keeps
+   contrast in both themes (--color-line alone is ~1.1:1 on the dark
+   surface). A short copper glint travels down it, rests, repeats.
+   It is one transform on one element — no dependencies, no layout.
+   ============================================================ */
+
+.col-divider {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 1px;
+  transform: translateX(-0.5px);
+  overflow: hidden;
+  pointer-events: none;
+  background: color-mix(in srgb, var(--color-muted) 60%, transparent);
+}
+
+.col-divider::after {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 22%;
+  background: linear-gradient(
+    to bottom,
+    transparent,
+    var(--color-copper-lift) 50%,
+    transparent
+  );
+  opacity: 0.85;
+  transform: translateY(-100%);
+  animation: col-divider-glint 9s cubic-bezier(0.45, 0, 0.25, 1) 1.2s infinite;
+}
+
+@keyframes col-divider-glint {
+  0% {
+    transform: translateY(-100%);
+  }
+  65%,
+  100% {
+    transform: translateY(460%);
+  }
+}
+
+/* Reduced motion: the line stays, the glint goes (the global rule would
+   otherwise freeze it mid-line at its end frame). */
+@media (prefers-reduced-motion: reduce) {
+  .col-divider::after {
+    animation: none;
+    display: none;
+  }
+}

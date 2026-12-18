@@ -86,7 +86,7 @@ export default function Header() {
                theme switch — sideways with it. A relative offset moves the
                paint without touching the layout, which leaves the switch on
                the axis Mandat is measured against. */
-            className={`group font-display t-wordmark shrink-0 text-[19px] leading-none transition-colors md:text-[22px] lg:relative lg:left-[calc(50%_-_50vw_+_1cm)] lg:text-[25px] ${
+            className={`group font-display t-wordmark shrink-0 text-[19px] leading-none transition-colors max-[359px]:text-[16px] md:text-[22px] lg:relative lg:left-[calc(50%_-_50vw_+_1cm)] lg:text-[25px] ${
               onDark ? "text-white" : "text-body"
             }`}
           >
@@ -157,7 +157,7 @@ export default function Header() {
                a solid surface; the offset then just looks like the nav
                sitting low. So it is dropped to true centre the moment the
                bar switches. */
-            className={`pointer-events-none absolute left-1/2 top-1/2 hidden -translate-x-1/2 -translate-y-1/2 items-center gap-8 border px-5 py-[6px] transition-[colors,margin] duration-300 lg:flex xl:gap-9 ${
+            className={`pointer-events-none absolute left-1/2 top-1/2 hidden -translate-x-1/2 -translate-y-1/2 items-center gap-5 border px-5 py-[6px] transition-[colors,margin] duration-300 lg:flex xl:gap-7 ${
               scrolled ? "lg:mt-0" : "lg:mt-[10px]"
             } ${
               onDark
@@ -173,7 +173,7 @@ export default function Header() {
                    underline snaps in instead of sweeping: `.link-underline`
                    declares its own transition, and any `transition-*` utility
                    on the same element replaces it wholesale. */
-                className={`link-underline pointer-events-auto inline-block text-[16px] font-medium italic transition-[color,background-size] duration-300 xl:text-[17px] ${
+                className={`link-underline pointer-events-auto inline-block text-[15px] font-medium italic transition-[color,background-size] duration-300 xl:text-[16px] ${
                   onDark
                     ? "text-white hover:text-copper-lift"
                     : "text-body hover:text-signal"
@@ -184,7 +184,7 @@ export default function Header() {
             ))}
           </nav>
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-3 max-[359px]:gap-2">
             <ThemeToggle onDark={onDark} />
 
             <button
@@ -209,17 +209,33 @@ export default function Header() {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.25 }}
-            className="fixed inset-0 z-[70] bg-surface-deep lg:hidden"
+            className="fixed inset-0 z-[70] flex flex-col bg-surface-deep pt-[72px] lg:hidden"
           >
-            {/* Three bands, centred as a group: the party mark above, the
-                page links, the two coats of arms below. The links used to
-                float alone in the middle with a lot of empty deep-blue above
-                and beneath; the emblems fill that and each one is a link to
-                the body it represents. */}
-            <div className="shell flex h-full flex-col justify-center gap-9 pt-[72px]">
+            {/* The links and the crest, centred as ONE group in the space
+                under the 72px bar. This panel is the scroller, not the
+                overlay: it starts below the header, so on a short screen the
+                links scroll inside it instead of sliding under the wordmark.
+
+                Centred with auto margins (nav mt-auto, crest mb-auto), NOT
+                justify-center: when the group is taller than the panel,
+                justify-center pushes it past BOTH edges and the top becomes
+                unreachable — that is how "Početna" ended up jammed against
+                the bar and the crest cut off at the bottom. Auto margins
+                collapse to zero instead and the panel simply scrolls.
+
+                The nav→crest gap shrinks with the screen height (it was a
+                fixed gap-9 + 1.5cm ≈ 93px, kept as the ceiling for tall
+                phones). Bottom padding clears the home-indicator safe area. */}
+            <div
+              className="shell flex min-h-0 flex-1 flex-col gap-[clamp(1.5rem,6dvh,5.75rem)] overflow-y-auto overscroll-contain"
+              style={{
+                paddingTop: "1.25rem",
+                paddingBottom: "max(1.5rem, env(safe-area-inset-bottom))",
+              }}
+            >
               {/* Middle: the page links. Letter-by-letter rise, subtle —
                   "slightly animate", not a show. */}
-              <nav className="flex flex-col gap-1">
+              <nav className="mt-auto flex flex-col gap-1">
                 {nav.map((item, i) => (
                   <motion.div
                     key={item.href}
@@ -231,7 +247,10 @@ export default function Header() {
                       href={item.href}
                       onClick={() => setOpen(false)}
                       aria-label={item.label}
-                      className="block border-b border-white/10 py-3.5 font-display text-[28px] text-white"
+                      /* Row rhythm follows the screen height so a typical
+                         phone fits links + crest without scrolling; the
+                         ceiling is the old py-3.5. Rows stay ≥ 50px tall. */
+                      className="block border-b border-white/10 py-[clamp(0.375rem,1.4dvh,0.875rem)] font-display text-[28px] leading-[1.2] text-white"
                     >
                       <span aria-hidden="true" className="inline-flex">
                         {[...item.label].map((ch, j) => (
@@ -256,13 +275,14 @@ export default function Header() {
               </nav>
 
               {/* Below: Kanton Sarajevo left, Općina Stari Grad right — the
-                  order of the tiers. STATIC on request (no float), 1.5cm
-                  lower, and sharper: larger render box plus explicit `sizes`
+                  order of the tiers. STATIC on request (no float), set off
+                  from the links by the panel's height-scaled gap (up to the
+                  old 1.5cm drop), and sharper: larger render box plus explicit `sizes`
                   so next/image serves a 3x asset on a 3x phone. The Kanton
                   image is the menu variant — official shape, gold ring
                   recoloured white; the stars are charges and stay. */}
               <motion.div
-                className="mt-[1.5cm] flex items-start justify-center gap-12"
+                className="mb-auto flex shrink-0 items-start justify-center gap-12"
                 initial={reduce ? false : { opacity: 0, y: 14 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: 0.42, duration: 0.5 }}

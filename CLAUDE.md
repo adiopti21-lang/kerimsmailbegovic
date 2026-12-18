@@ -36,7 +36,7 @@ umjesto da nagađam. Skripte za mjerenje su u dijelu 5.
 
 | šifra | šta je |
 |---|---|
-| `HDR.WM` | wordmark "Kerim Smailbegović" — lijeva ivica na 1cm od ruba ekrana |
+| `HDR.WM` | wordmark "Kerim Smailbegović" — lijeva ivica na 1cm od ruba ekrana; **ispod 360 px 16 px** (inače 19) i desna grupa `gap-2`, jer je na 320 px red bio 20 px širi od ekrana |
 | `HDR.NAV` | centrirani meni u providnom panelu, bijela italik slova; **bez animacije**; `mt-[10px]` samo dok je preko hero fotografije, na skrol se centrira |
 | `HDR.SW` | theme switch · [ThemeToggle.tsx](components/ThemeToggle.tsx) |
 | `HDR.MOB` | hamburger (ispod `lg`) |
@@ -53,11 +53,11 @@ redoslijed — X za zatvaranje mora ostati iznad menija, meni iznad chata.
 | `HERO.STRIP` | cijela traka ispod headera |
 | `HERO.GRB` | grb Općine (lebdi) |
 | `HERO.EYE` | "OPĆINA STARI GRAD · SARAJEVO" bijelo italik + bakrena crtica |
-| `HERO.MDT` | "MANDAT 2024–2028" — desktop: centriran na osu `HDR.SW`; **telefon: traka ispod `HERO.QN`** sa bakrenim crticama, isti odsjaj |
+| `HERO.MDT` | "MANDAT 2024–2028" — desktop: centriran na osu `HDR.SW`; **telefon: traka na dnu heroja** sa bakrenim crticama, isti odsjaj |
 | `HERO.H1` | naslov "VAŠ GLAS U VIJEĆU" — telefon: sadržaj `pt-4 pb-12` (bilo `py-12`) da naslov stoji iznad grebena |
 | `HERO.SUB` | paragraf ispod naslova |
 | `HERO.POR` | portret + potpis · [PortraitFrame.tsx](components/PortraitFrame.tsx) |
-| `HERO.QN` | **četiri** kutije na dnu (Prioriteti · Inicijative · Zvanični izvori · Novosti), sve iste visine (mjereno); `md` 4 kolone sa zbijenim razmacima, puni razmak od `xl` |
+| `HERO.QN` | **uklonjeno 18. 12. 2026** (traka Prioriteti · Inicijative · Zvanični izvori · Novosti; linkovi su u `HDR.NAV`/`HDR.MENU`, `hero.quickNav` obrisan). Hero je sada `min-h-[60svh]` + zbijeni razmaci, ~65 % ekrana na webu, ~80 % na telefonu |
 
 ### Sekcije redom · [app/page.tsx](app/page.tsx)
 
@@ -68,8 +68,10 @@ redoslijed — X za zatvaranje mora ostati iznad menija, meni iznad chata.
 | `BIO` | Biografija | `#biografija` | [Biography.tsx](components/Biography.tsx) |
 | `NEWS` | Novosti — "Aktuelne aktivnosti", 3D kotač od 10 vijesti (6 s Kerimovog IG-a + 4 sa starigrad.ba); tamna, odmah poslije `BIO` pa `ANIM.DIM` i dalje pada na tamno; **naslovnice pod pravilom** `NEWS.IMG` | `#novosti` | [News.tsx](components/News.tsx) · sadržaj `news` u site.ts · slike `public/images/novosti/` |
 | `PRI` | Prioriteti | `#prioriteti` | [Priorities.tsx](components/Priorities.tsx) |
+| `COL` | Kolumne — **između `PRI` i `NEWS`**, tamna (`bg-surface-deep`, tanka linija na vrhu da se ne stopi s `PRI`); lijevo zastava BiH (`ANIM.FLAG`, `lg:sticky`), desno linija vremena: datum + naslov + izvod + "Pročitaj kolumnu · N min čitanja", najnovija prva; bakrena linija raste uz skrol; telefon: zastava gore, linija ispod; prazan niz = `columns.empty`. Sekcija ima `overflow-x-clip`, **ne** `overflow-hidden` (hidden lomi sticky). `HDR.NAV` "Kolumna" → `/#kolumne` | `#kolumne` | [Columns.tsx](components/Columns.tsx) · sadržaj `columns` u site.ts · pomoćne [lib/columns.ts](lib/columns.ts) |
+| `COL.READ` | jedna kolumna na vlastitoj stranici: tamna traka (naslov, autor, datum, min čitanja; zastava: `lg+` velika desna kolona, **ispod `lg` mala `COL.READ.FLAG`** — `w-[min(56vw,220px)]` u redu sa autorom/datumom, desno; telefon: ispod reda, desno. Skrivena kopija nema veličinu pa nikad ne učita three.js) → tijelo `max-w-[65ch]`, tema light/dark → potpis → starija/novija → "Sve kolumne" (`/#kolumne`). `generateStaticParams` + `dynamicParams = false`; metadata + OG `article` + JSON-LD `OpinionNewsArticle`; OG slika = opšta `og-image.jpg`. **Odluka (18. 12. 2026): stranica, ne modal** — vlastiti link za dijeljenje, puna širina za čitanje, pravo "Nazad" | `/kolumne/[slug]` | [app/kolumne/[slug]/page.tsx](app/kolumne/[slug]/page.tsx) |
 | `INI` | Inicijative | `#inicijative` | [Initiatives.tsx](components/Initiatives.tsx) |
-| `SRC` | Zvanični izvori | `#izvori` | [OfficialSources.tsx](components/OfficialSources.tsx) |
+| `SRC` | Zvanični izvori — **dvije stalne kolone**, i na telefonu: lijevo "Mandat i sjednice" (`initiatives.mandate`), desno "Gdje provjeriti" (`officialSources`); nisu tabovi. Mandat je izdvojen iz `INI`. Između kolona tanka okomita linija `.col-divider` (`--color-muted` 60 %, bakreni sjaj prolazi 9 s, gasi se uz reduced-motion); iznad naslova nema eyebrow oznaka | `#izvori` | [OfficialSources.tsx](components/OfficialSources.tsx) |
 | `CTA` | Predložite inicijativu | `#kontakt` | [Contact.tsx](components/Contact.tsx) |
 | `CTA.JRN` | animacija "Put inicijative" | `[data-journey]` | [InitiativeJourney.tsx](components/InitiativeJourney.tsx) |
 | `INI.FORM` | formular za vijećničku inicijativu — **formalni put**; **jedino dugme je `CTA` u Kontaktu** (u `INI` nema dugmeta, namjerno), forma se otvara ispod; otvara je i link u chatu; svaka prijava dobija referentni broj `INI-YYMMDD-XXXX` (prilozi idu zasebnim e-mailom s tim brojem); šalje preko Web3Forms | `#inicijativa-forma` | [InicijativaForm.tsx](components/InicijativaForm.tsx) · `Contact.tsx` |
@@ -93,7 +95,8 @@ pola puta · domena. `FTR.LINE` linija iznad donjeg reda: telefon `pb` =
 Telefon: `grid-cols-[auto_auto] justify-between` — Stranica uz lijevi rub,
 Kontakt uz desni, simetrično. Kontakt kolona je široka koliko njen najširi
 red (email), pa je email 13 px a adresa 24ch na telefonu da kolona bude uža
-i dalje od Stranice.
+i dalje od Stranice. **Ispod 360 px** email se lomi (`break-all`) — na 320 px
+Stranica + Kontakt su tražili 320 px u 280 px prostora.
 
 ---
 
@@ -113,7 +116,7 @@ ostaje Escape i sr-only dugme za tastaturu/čitače.
 | `INTRO.BANG` | bljesak | 500 ms | `TIMING.bangMs` |
 | `INTRO.DIVE` | **"iz svemira do krova"** — jedan WebGL shader, prava 3D kamera: globus u svemiru (zvijezde, terminator, sjaj atmosfere) → zaokret + nagib do horizonta na rubu svemira → 3 sloja 3D oblaka sa sjenama na tlu (`LAYERS`) → okomito na Vijećnicu. Satelitski ladder radi kao **clipmap** (svaki piksel uzima najfiniji nivo). Koreografija: `pitchAt` / `headingAt` / `fovDiagAt`; sve je 0 na p=1 pa je zadnji frejm isti kao prije. `DomDive` = fallback (nema WebGL / highp / 7 tex jedinica) | 3200 ms | [SatelliteDive.tsx](components/intro/SatelliteDive.tsx) |
 | `INTRO.LAND` | slijetanje na Vijećnicu + predaja stranici | 4200 ms | `TIMING.arrivalMs` |
-| `INTRO.GATE` | jednom po sesiji, `?intro=0/1`, reduced-motion | — | [IntroGate.tsx](components/intro/IntroGate.tsx) |
+| `INTRO.GATE` | jednom po sesiji, `?intro=0/1`, reduced-motion; **samo na `/`** (od 18. 12. 2026 — inače bi podijeljen link na kolumnu ili `/hvala` prvo pustio ~9,7 s leta). Provjera putanje je i u `introInitScript` i u `shouldPlay()` — moraju se slagati | — | [IntroGate.tsx](components/intro/IntroGate.tsx) |
 | `INTRO.FIT` | kako se grbovi lijepe na 3D štit | — | vidi ispod |
 
 **`INTRO.CREST` — parametri** (vrh `CrestDiamond.tsx`): `SIZE` (0.72) veličina ·
@@ -170,11 +173,14 @@ Sve poštuju `prefers-reduced-motion`.
 | `ANIM.LINK` | podvlaka pri hoveru | `globals.css` `.link-underline` (260 ms) |
 | `ANIM.CLOUD` | oblaci u dive-u | `SatelliteDive.tsx` → `LAYERS` (pass = trenutak prolaska, thick, scale, cover, alpha, field); šum iz **teksture** `buildNoise()`, ne iz matematike; `cloud-drift` u `globals.css` koristi samo DOM fallback |
 | `ANIM.MARQ` | pokretna traka | `Marquee.tsx` |
-| `ANIM.NEWS` | kotač novosti: srednja kartica naprijed, bočne rotateY/scale/z + tamni veo, izvod i bakrena linija samo na srednjoj; drift zdesna nalijevo; ulazni zamah zdesna (spring 1,7 s) + riječi naslova se dižu; staje na hover/dodir/fokus/van ekrana, nastavlja poslije 3,2 s; drag sa zamahom; klik na bočnu karticu je centrira; **bez "Povuci" mjehura** (uklonjen 10. 12. 2026); parallax + zoom naslovnice | `News.tsx` — konstante na vrhu (`TILT_DEG 16`, `SHRINK 0.08`, `SINK_PX 70`, `VEIL 0.34`, `DRIFT_PX_PER_S 38`) |
+| `ANIM.NEWS` | kotač novosti: srednja kartica naprijed, bočne rotateY/scale/z + tamni veo, izvod i bakrena linija samo na srednjoj; drift zdesna nalijevo **od učitavanja, ne od ulaska u ekran** (nema ulaznog zamaha — on je bio nagli skok + 5 s čekanja; uklonjen 18. 12. 2026); brzina iz stvarnog vremena frejma, ne Motion `delta` (taj je ograničen na 40 ms pa je kotač usporavao na sporim frejmovima); riječi naslova se dižu; staje na hover/dodir/fokus, nastavlja poslije 3,2 s; prve 3 naslovnice `loading=eager`, ostale lazy; drag sa zamahom; klik na bočnu karticu je centrira; **bez "Povuci" mjehura** (uklonjen 10. 12. 2026); parallax + zoom naslovnice | `News.tsx` — konstante na vrhu (`TILT_DEG 16`, `SHRINK 0.08`, `SINK_PX 70`, `VEIL 0.34`, `DRIFT_PX_PER_S 38`) |
+| `ANIM.FLAG` | **zastava BiH na vjetru — stalna slika za `COL`**, nikad nova slika po kolumni. Sirovi three.js (ne R3F), učitava se dinamički tek kad je kutija 600 px od ekrana; radi samo dok je na ekranu i tab vidljiv; canvas svjež u efektu, dispose bez `loseContext()`. Tekstura = canvas 4096 px nacrtan vektorski po zvaničnoj konstrukciji (16×8, trougao od x=4,24, 9 zvijezda r=0,85) → oštro na svakoj rezoluciji, DPR do 2,5 (i plafon 4,6 MP). Vertex: 4 putujuća talasa, šum iz **half-float** CPU teksture (8-bitna je davala mrlje), nabori uz dužinu, opuštanje bez vjetra; normale iz centralnih razlika. Fragment: wrap diffuse, svilen anizotropni odsjaj **obojen bojom tkanine i nizak** (aniso 0,07 + blinn 0,03, plafon 0,08), prosijavanje, bakreni rub, tkanje niti koje se samo gasi kad je zastava mala (`fwidth`) i ne dira zvijezde, Neutral tone mapping (exposure 0,85). Vertex ima i sitne nabore koji prate velike (amplituda u mm). **Kvalitet po uređaju:** tekstura 1024–4096 po širini drawing buffera (telefon max 2048), telefon/tablet mreža 150×75 i DPR ≤ 2 / 2,4 MP, regulator frejmova spušta DPR (do 0,6×) kad frejm > 26 ms i vraća ga ispod 15 ms. Reduced-motion = jedan mirni frejm; nema WebGL2 = poster. `?flagT=<s>` zamrzne trenutak | [flagScene.ts](components/flag/flagScene.ts) — konstante `FLAG` na vrhu (`WIND`, `SPEED`, `YAW 0.42`, `POSTER_T 2.35`, `DPR_MAX`); [FlagStage.tsx](components/flag/FlagStage.tsx); poster `public/images/kolumne/zastava-poster.webp` |
 | `NEWS.IMG` | **pravilo naslovnica:** nikad uvećana (kutija kartice 844×986 px na 2× ekranu) i oštra (Laplacian ≥ 80; stari 640px thumbnaili su davali 11–38). `prebuild` pokreće provjeru — build pada ako ijedna ne prođe. Uvijek puna slika sa stranice objave / originala galerije, nikad grid thumbnail ili og:image | [check-news-images.mjs](scripts/check-news-images.mjs) |
 | `ANIM.TOK` | **spring tokeni + gesture fizika** | [lib/motion.ts](lib/motion.ts) |
 | `ANIM.PRESS` | press feedback na svako dugme | `globals.css` `.press` |
 | `ANIM.THROW` | zamah grba u introu poslije otpuštanja prsta | `IntroExperience.tsx` `onUp` + `CrestDiamond.tsx` `GLIDE_RATE` |
+
+**`ANIM.FLAG` — zamke (koštale krug):** (1) `pow(u, 1.3)` za pričvršćenje je ugasio talase na cijeloj prvoj polovini — sad `1 − e^(−7u)`; (2) talasna dužina mora biti kraća od zastave (k ≈ 4,2 na dužini 2), inače zastava ima jedan blagi luk umjesto nabora; (3) prosijavanje popunjava tamne strane nabora i ubije formu — drži ga slabim; (4) ključno svjetlo skoro u ravni zastave = nema kontrasta; (5) odsjaj dodat kao **bijela** boja (`uKeyCol * spec`) je izbijelio plavu i žutu u široke blijede trake duž svakog nabora — odsjaj se uvijek množi sa `base`; (6) `build-flag-poster.mjs` pada na `load` timeoutu kad dev optimizator slika zaglavi (portret `w=1080` je visio >170 s) — restart deva, pa jedno "toplo" učitavanje, pa poster. **Svaka izmjena `flagScene.ts` → `node scripts/build-flag-poster.mjs`** (dev mora raditi), inače poster i živa zastava nisu isti. Gledanje: `node scripts/shot-flag.mjs` (SwiftShader, DPR 1 — 2× traje minutama).
 
 **`ANIM.TOK` — dvije opruge, ne četrdeset trajanja.** Sve što se *dira* ide na
 oprugu iz `lib/motion.ts`; sve što se *gleda* (intro, Reveal, ulazak heroja)
@@ -304,6 +310,9 @@ node scripts/shot-menu.mjs             # mobilni meni
 node scripts/diag-phone.mjs            # mobilna stranica: console/pageerror + stanje DOM-a
 node scripts/diag-dive.mjs             # stanje satelitskih slika kroz pad
 node scripts/diag-transition.mjs       # prelaz intro → stranica, frame po frame
+node scripts/shot-flag.mjs             # ANIM.FLAG iz pravog shadera (GL flagovi), SHOT_T="1,2.35"
+node scripts/shot-columns.mjs          # COL + COL.READ, desktop + telefon (BEZ GL flagova)
+node scripts/build-flag-poster.mjs     # poster zastave iz shadera → public/images/kolumne/
 ```
 
 **Pravilo za snimke (koštalo cijeli krug):** stranicu i dive slikaj **bez**
@@ -402,5 +411,6 @@ introu, navedi fazu (`INTRO.CHARGE`) — idem `grep`-om na taj blok, ne čitam f
 - `CHAT` nema Slack/Telegram relay
 - Rate limiti (5/min · 10/dan po IP iz `x-real-ip` / `x-vercel-forwarded-for`) dijele se preko Upstash-a (`UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN`), uz rezervu u memoriji kad nije podešen; `API` provjerava Origin (ugrađeno: `.ba`, `www.ba`, **`kerimsmailbegovic.vercel.app`**, vlastiti `VERCEL_URL`/`VERCEL_BRANCH_URL` svakog deploymenta; dodatno `ALLOWED_ORIGINS`; localhost samo van produkcije), `application/json` (415) i 16 KB (413). **Zamka:** bez vercel.app u listi chat je na živom sajtu vraćao 403 na svaku poruku
 - `initiatives.items` je prazan
+- **`COL`:** datum prve kolumne je **18. 12. 2026 = dan objave na stranici** (u tekstu ga nije bilo) — promijeni `date` ako je objavljena ranije drugdje. Tekst je unesen doslovno, uključujući "rezutata" (2. pasus) — ispravka je autorova odluka. OG slika kolumne je opšta `og-image.jpg`; posebna kartica po kolumni (naslov + zastava) je moguća kad zatreba.
 - **`INI.FORM`:** ključ dolazi iz `NEXT_PUBLIC_WEB3FORMS_KEY` (`NEXT_PUBLIC_WEB3FORMS_KEY_OVERRIDE` ima prednost i dodaje "[TEST]" u naslov); bez ključa forma piše "nije dostupno" i slanje je onemogućeno. Stvarni ključevi u Vercelu su na vlasniku (`docs/SETUP-FORM-CHAT.md`); sada TEST ključ kao `_OVERRIDE` u Vercel Production + Preview i u `.env.local`. GDPR je pravi checkbox (Da/Ne), slanje blokirano u JS-u dok nije označen; spam: hCaptcha + honeypot (captcha se mora uključiti i u Web3Forms dashboardu). Prilozi su isključeni (`ATTACHMENTS_ENABLED = false`) jer su Web3Forms **Pro** funkcija. Tekst o obradi podataka (`initiativeForm.privacyNotice`) i rok čuvanja od 12 mjeseci su **nacrt** — traže Kerimovo odobrenje. Kategorije su predložene, ne preuzete iz zvanične liste (Općina je ne objavljuje). Web3Forms besplatni plan nema vlastiti HTML šablon: "šablon" e-maila je fiksni redoslijed polja s bosanskim nazivima.
 - Prava na `HERO.BG` fotografiju i na upotrebu grbova nisu potvrđena
