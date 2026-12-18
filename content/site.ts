@@ -442,7 +442,7 @@ export const columns: {
 } = {
   eyebrow: "Kolumne",
   heading:
-    "Moji autorski tekstovi, mišljenja o politici, odgovornosti i zajednici.",
+    "Moji autorski tekstovi, promišljanja o politici, odgovornosti i zajednici.",
   intro: "Srdačno, vaš Kerim.",
   empty: "Prva kolumna uskoro.",
   flagLabel: "Zastava Bosne i Hercegovine na vjetru",
