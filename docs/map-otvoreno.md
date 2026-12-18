@@ -1,5 +1,7 @@
 # 8 · Otvoreno
 
+> **Status odluka koje čekaju odgovor vodi se samo u [../OPEN.md](../OPEN.md).** Ovdje ostaju činjenice i zamke.
+>
 > Dio `CLAUDE.md` (bivša sekcija 8), premješteno doslovno. Indeks šifri: [CLAUDE.md](../CLAUDE.md). Relativni linkovi idu preko `../` jer fajl živi u `docs/`.
 
 - **NiP logo** je zvanični (`LOGONOVNIP.svg` sa narodipravda.ba), navy recoloran

@@ -42,7 +42,8 @@ ne čitaj sve. Šifra koja se ne nađe: `grep` po šifri u `docs/`.
 | `ANIM.*` + `NEWS.IMG` (pravilo naslovnica) + zamke animacija | [docs/map-animacije.md](docs/map-animacije.md) |
 | provjere, skripte za mjerenje (`check-*.mjs`, `measure-*.mjs`) | [docs/map-provjere.md](docs/map-provjere.md) |
 | naučeno iz zahtjeva (cijela tabela po krugovima) | [docs/map-brze.md](docs/map-brze.md) |
-| otvorena pitanja, odluke na čekanju, zamke (NiP logo, `NEWS`, `COL`, `INI.FORM`, rate limiti) | [docs/map-otvoreno.md](docs/map-otvoreno.md) |
+| **odluke koje čekaju odgovor** (jedino mjesto; na početku sesije provjeri, ažuriraj umjesto dupliranja, riješeno sačuvaj s ishodom) | [OPEN.md](OPEN.md) |
+| činjenice i zamke (NiP logo, `NEWS`, `COL`, `INI.FORM`, rate limiti) | [docs/map-otvoreno.md](docs/map-otvoreno.md) |
 | `TXT` `EMB` `THEME` `CHAT` `API` | ispod (4 · Globalno) |
 | komande, deploy | ispod (6 · Komande) |
 
