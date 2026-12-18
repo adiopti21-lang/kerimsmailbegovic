@@ -20,7 +20,7 @@ next-env.d.ts
 
 # generated locally
 scripts/shots/
-.dev.log
+.dev*.log
 
 # test output
 report/
