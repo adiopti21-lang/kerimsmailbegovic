@@ -7,6 +7,20 @@ Next.js 15 · React 19 · Tailwind v4 · Motion · Lenis
 
 ---
 
+## Verzije
+
+Svaka verzija je svoj branch s vlastitim README-om o tome šta je promijenila.
+
+| Branch | Šta je unijela |
+|---|---|
+| `V1` | Apple-style motion system |
+| `Motion-Chat-Forma-V2-SemifinalVersion` | Motion, chat widget i forma za inicijative |
+| `Novosti-Tekstovi-IntroDive-SemifinalVersion2` | Novosti, tekstovi, intro dive; sigurnosni paket (PR #2) |
+| `Kolumne-Zastava-Citanje-SemifinalVersion3` | Kolumne: zastava BiH, linija vremena, stranica za čitanje |
+| `Kolumne-Naslov-SemifinalVersion4` | Duži naslov Kolumni bez potpisa "Srdačno, vaš Kerim."; production na www.smailbegovic.ba (18. 12. 2026.) |
+
+---
+
 ## Run it
 
 ```powershell
