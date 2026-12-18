@@ -76,10 +76,12 @@ radi** — dijele `.next`. Popravak: ugasi dev, `Remove-Item .next -Recurse
 
 Produkcija: <https://kerimsmailbegovic.vercel.app>
 
-**Deploy pravilo (standing, od 22. 8. 2026):** **svaki krug završavam sa
-build → deploy na Vercel → restart lokalnog deva** i u odgovoru dajem oba URL-a
-(lokalni `http://localhost:3002`, produkcija). Ne pitam, ne čekam riječ
-"deploy". Ako neki krug NE treba deployati, reci unaprijed.
+**Deploy pravilo (izmijenjeno 18. 12. 2026, prije: standing od 22. 8. 2026):**
+kraj kruga ide kroz `/deploy`. Lokalni URL (`http://localhost:3002`) se
+osvježi sam, bez pitanja. **Vercel** pitam da/ne, i posebno **production**
+da/ne (bez "da" na production ide samo preview). **GitHub** pitam da/ne, pa ima
+li već repo (URL) ili kako da ga nazovem. Ime brancha nosi šta je mijenjano.
+Ništa od toga ne pretpostavljam.
 
 ---
 
