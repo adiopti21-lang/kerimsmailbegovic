@@ -51,6 +51,21 @@ npm run dev
 
 Then open **http://localhost:3002**
 
+## Deploy to Cloudflare Workers
+
+This app uses the OpenNext Cloudflare adapter; deploy the generated Worker
+instead of uploading the repository or a static export:
+
+```sh
+npm run cf:preview
+npm run cf:deploy
+```
+
+Set `NEXT_PUBLIC_WEB3FORMS_KEY` (or its override) in the Cloudflare build
+environment before building. Runtime delivery credentials belong in Worker
+secrets. See [`docs/SETUP-FORM-CHAT.md`](docs/SETUP-FORM-CHAT.md) for the
+environment variable names.
+
 ---
 
 ## Photography

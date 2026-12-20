@@ -1,5 +1,7 @@
 node_modules/
 .next/
+.open-next/
+.wrangler/
 out/
 build/
 .DS_Store
@@ -9,6 +11,7 @@ npm-debug.log*
 .env.local
 .env*.local
 next-env.d.ts
+worker-configuration.d.ts
 .vercel
 *.tsbuildinfo
 

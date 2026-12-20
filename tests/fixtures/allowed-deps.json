@@ -1,4 +1,5 @@
 [
+  "@opennextjs/cloudflare",
   "@playwright/test",
   "@react-three/fiber",
   "@tailwindcss/postcss",
@@ -22,5 +23,6 @@
   "three",
   "typescript",
   "vite",
-  "vitest"
+  "vitest",
+  "wrangler"
 ]

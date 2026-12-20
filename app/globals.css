@@ -39,8 +39,8 @@
   --color-line: var(--ln);
 
   /* --- Typography --- */
-  --font-display: var(--font-archivo), "Archivo", system-ui, sans-serif;
-  --font-body: var(--font-archivo), "Archivo", system-ui, sans-serif;
+  --font-display: var(--font-archivo-latin), var(--font-archivo-ext), "Archivo", system-ui, sans-serif;
+  --font-body: var(--font-archivo-latin), var(--font-archivo-ext), "Archivo", system-ui, sans-serif;
 
   /* --- Type scale: campaign-poster ratios (display ~5x body) --- */
   --text-mega: clamp(2.5rem, 7.6vw, 7.5rem);
