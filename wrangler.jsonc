@@ -3,7 +3,7 @@
   "name": "kerimsmailbegovic",
   "main": ".open-next/worker.js",
   "build": {
-    "command": "npm run cf:build"
+    "command": "npm run cf:build && npx opennextjs-cloudflare populateCache local"
   },
   "compatibility_date": "2026-11-10",
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
