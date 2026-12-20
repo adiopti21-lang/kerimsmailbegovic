@@ -58,7 +58,7 @@ export default function Header() {
            above the menu so the X that closes it stays reachable. */
         className={`fixed inset-x-0 top-0 z-[80] transition-colors duration-300 ${
           scrolled
-            ? "border-b border-line bg-surface/92 backdrop-blur-md"
+            ? "material-chrome border-b border-line bg-surface/65 backdrop-blur-[20px] backdrop-saturate-[180%]"
             : "border-b border-transparent"
         }`}
         style={{
@@ -86,7 +86,7 @@ export default function Header() {
                theme switch — sideways with it. A relative offset moves the
                paint without touching the layout, which leaves the switch on
                the axis Mandat is measured against. */
-            className={`group font-display shrink-0 text-[19px] leading-none tracking-tight transition-colors md:text-[22px] lg:relative lg:left-[calc(50%_-_50vw_+_1cm)] lg:text-[25px] ${
+            className={`group font-display t-wordmark shrink-0 text-[19px] leading-none transition-colors max-[359px]:text-[16px] md:text-[22px] lg:relative lg:left-[calc(50%_-_50vw_+_1cm)] lg:text-[25px] ${
               onDark ? "text-white" : "text-body"
             }`}
           >
@@ -157,12 +157,12 @@ export default function Header() {
                a solid surface; the offset then just looks like the nav
                sitting low. So it is dropped to true centre the moment the
                bar switches. */
-            className={`pointer-events-none absolute left-1/2 top-1/2 hidden -translate-x-1/2 -translate-y-1/2 items-center gap-8 border px-5 py-[7px] backdrop-blur-md transition-[colors,margin] duration-300 lg:flex xl:gap-9 ${
+            className={`pointer-events-none absolute left-1/2 top-1/2 hidden -translate-x-1/2 -translate-y-1/2 items-center gap-5 border px-5 py-[6px] transition-[colors,margin] duration-300 lg:flex xl:gap-7 ${
               scrolled ? "lg:mt-0" : "lg:mt-[10px]"
             } ${
               onDark
-                ? "border-white/15 bg-white/[0.07]"
-                : "border-line bg-surface/70"
+                ? "material-pill border-white/15 bg-white/[0.07] backdrop-blur-[20px] backdrop-saturate-[180%]"
+                : "border-line bg-transparent"
             }`}
           >
             {nav.map((item) => (
@@ -173,7 +173,7 @@ export default function Header() {
                    underline snaps in instead of sweeping: `.link-underline`
                    declares its own transition, and any `transition-*` utility
                    on the same element replaces it wholesale. */
-                className={`link-underline pointer-events-auto inline-block text-[16px] font-medium italic transition-[color,background-size] duration-300 xl:text-[17px] ${
+                className={`link-underline pointer-events-auto inline-block text-[15px] font-medium italic transition-[color,background-size] duration-300 xl:text-[16px] ${
                   onDark
                     ? "text-white hover:text-copper-lift"
                     : "text-body hover:text-signal"
@@ -184,7 +184,7 @@ export default function Header() {
             ))}
           </nav>
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-3 max-[359px]:gap-2">
             <ThemeToggle onDark={onDark} />
 
             <button
@@ -192,7 +192,7 @@ export default function Header() {
               onClick={() => setOpen((v) => !v)}
               aria-expanded={open}
               aria-label={open ? "Zatvori meni" : "Otvori meni"}
-              className={`grid h-10 w-10 place-items-center transition-colors lg:hidden ${
+              className={`press grid h-10 w-10 place-items-center transition-colors lg:hidden ${
                 onDark ? "text-white" : "text-body"
               }`}
             >
@@ -205,67 +205,41 @@ export default function Header() {
       <AnimatePresence>
         {open && (
           <motion.div
-            initial={{ opacity: 0 }}
+            initial={reduce ? false : { opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.25 }}
-            className="fixed inset-0 z-[70] bg-surface-deep lg:hidden"
+            className="fixed inset-0 z-[70] flex flex-col bg-surface-deep pt-[72px] lg:hidden"
           >
-            {/* Three bands, centred as a group: the party mark above, the
-                page links, the two coats of arms below. The links used to
-                float alone in the middle with a lot of empty deep-blue above
-                and beneath; the emblems fill that and each one is a link to
-                the body it represents. */}
-            <div className="shell flex h-full flex-col justify-center gap-9 pt-[72px]">
-              {/* Above: Narod i Pravda — the party's OWN logo, fetched from
-                  narodipravda.ba (LOGONOVNIP.svg), with its navy recoloured
-                  white for this dark surface (nip-logo-dark.svg; the gold is
-                  theirs untouched). Animated modestly: it settles in with a
-                  slow rise, then a faint light sweep passes across it on a
-                  long loop — a mark should move like a mark, not a toy. */}
-              <motion.a
-                href={emblems.party.href}
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label={`${emblems.party.label} — zvanična stranica`}
-                onClick={() => setOpen(false)}
-                className="group relative mx-auto block w-[min(62vw,250px)] overflow-hidden"
-                initial={{ opacity: 0, y: -14, scale: 0.96 }}
-                animate={{ opacity: 1, y: 0, scale: 1 }}
-                transition={{ delay: 0.05, duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
-              >
-                <Image
-                  src="/images/nip-logo-dark.svg"
-                  alt={emblems.party.label}
-                  width={585}
-                  height={167}
-                  priority
-                  className="h-auto w-full transition-transform duration-500 group-hover:scale-[1.03]"
-                />
-                {/* Light sweep. */}
-                {!reduce && (
-                  <motion.span
-                    aria-hidden="true"
-                    className="pointer-events-none absolute inset-y-0 w-1/3"
-                    style={{
-                      background:
-                        "linear-gradient(100deg, transparent 0%, rgba(255,255,255,0.28) 50%, transparent 100%)",
-                      mixBlendMode: "screen",
-                    }}
-                    initial={{ x: "-140%" }}
-                    animate={{ x: ["-140%", "420%"] }}
-                    transition={{ duration: 2.2, repeat: Infinity, repeatDelay: 5.5, ease: "easeInOut" }}
-                  />
-                )}
-              </motion.a>
+            {/* The links and the crest, centred as ONE group in the space
+                under the 72px bar. This panel is the scroller, not the
+                overlay: it starts below the header, so on a short screen the
+                links scroll inside it instead of sliding under the wordmark.
 
+                Centred with auto margins (nav mt-auto, crest mb-auto), NOT
+                justify-center: when the group is taller than the panel,
+                justify-center pushes it past BOTH edges and the top becomes
+                unreachable — that is how "Početna" ended up jammed against
+                the bar and the crest cut off at the bottom. Auto margins
+                collapse to zero instead and the panel simply scrolls.
+
+                The nav→crest gap shrinks with the screen height (it was a
+                fixed gap-9 + 1.5cm ≈ 93px, kept as the ceiling for tall
+                phones). Bottom padding clears the home-indicator safe area. */}
+            <div
+              className="shell flex min-h-0 flex-1 flex-col gap-[clamp(1.5rem,6dvh,5.75rem)] overflow-y-auto overscroll-contain"
+              style={{
+                paddingTop: "1.25rem",
+                paddingBottom: "max(1.5rem, env(safe-area-inset-bottom))",
+              }}
+            >
               {/* Middle: the page links. Letter-by-letter rise, subtle —
                   "slightly animate", not a show. */}
-              <nav className="flex flex-col gap-1">
+              <nav className="mt-auto flex flex-col gap-1">
                 {nav.map((item, i) => (
                   <motion.div
                     key={item.href}
-                    initial={{ opacity: 0 }}
+                    initial={reduce ? false : { opacity: 0 }}
                     animate={{ opacity: 1 }}
                     transition={{ delay: 0.06 * i + 0.1, duration: 0.4 }}
                   >
@@ -273,7 +247,10 @@ export default function Header() {
                       href={item.href}
                       onClick={() => setOpen(false)}
                       aria-label={item.label}
-                      className="block border-b border-white/10 py-3.5 font-display text-[28px] text-white"
+                      /* Row rhythm follows the screen height so a typical
+                         phone fits links + crest without scrolling; the
+                         ceiling is the old py-3.5. Rows stay ≥ 50px tall. */
+                      className="block border-b border-white/10 py-[clamp(0.375rem,1.4dvh,0.875rem)] font-display text-[28px] leading-[1.2] text-white"
                     >
                       <span aria-hidden="true" className="inline-flex">
                         {[...item.label].map((ch, j) => (
@@ -298,19 +275,19 @@ export default function Header() {
               </nav>
 
               {/* Below: Kanton Sarajevo left, Općina Stari Grad right — the
-                  order of the tiers. STATIC on request (no float), 1.5cm
-                  lower, and sharper: larger render box plus explicit `sizes`
+                  order of the tiers. STATIC on request (no float), set off
+                  from the links by the panel's height-scaled gap (up to the
+                  old 1.5cm drop), and sharper: larger render box plus explicit `sizes`
                   so next/image serves a 3x asset on a 3x phone. The Kanton
                   image is the menu variant — official shape, gold ring
                   recoloured white; the stars are charges and stay. */}
               <motion.div
-                className="mt-[1.5cm] flex items-start justify-center gap-12"
-                initial={{ opacity: 0, y: 14 }}
+                className="mb-auto flex shrink-0 items-start justify-center gap-12"
+                initial={reduce ? false : { opacity: 0, y: 14 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: 0.42, duration: 0.5 }}
               >
                 {[
-                  { ...emblems.kanton, src: "/images/grb-kanton-sarajevo-menu.png", alt: hero.grbKantonAlt, w: 1100, h: 1404 },
                   { ...emblems.opcina, src: hero.grb, alt: hero.grbAlt, w: 1057, h: 1400 },
                 ].map((e) => (
                   <a

@@ -20,22 +20,13 @@ import { hero, emblems } from "@/content/site";
    height rather than hung from their top. */
 const ITEMS = [
   {
-    ...emblems.kanton,
-    src: "/images/grb-kanton-sarajevo-menu.png",
-    alt: hero.grbKantonAlt,
-    w: 1100,
-    h: 1404,
+    ...emblems.opcina,
+    src: hero.grb,
+    alt: hero.grbAlt,
+    w: 1057,
+    h: 1400,
     wide: false,
   },
-  {
-    ...emblems.party,
-    src: "/images/nip-logo-dark.svg",
-    alt: "Narod i Pravda",
-    w: 585,
-    h: 167,
-    wide: true,
-  },
-  { ...emblems.opcina, src: hero.grb, alt: hero.grbAlt, w: 1057, h: 1400, wide: false },
 ];
 
 export default function FooterEmblems() {

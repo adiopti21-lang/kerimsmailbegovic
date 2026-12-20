@@ -23,6 +23,12 @@
   --color-copper: #c87f4a;
   --color-copper-lift: #e0a071;
 
+  /* Signal at link size. #2f6bff on the warm off-white surface measures
+     4.09:1 — under AA for anything below 24px, and the register links are
+     15px. This darker step measures 5.6:1 on --sf and stays the same hue;
+     in dark theme it swaps back to the soft tint, which already passes. */
+  --color-signal-ink: var(--sig-ink);
+
   /* --- Semantic, theme-swapped (values live in :root below) --- */
   --color-surface: var(--sf);
   --color-surface-alt: var(--sf-alt);
@@ -44,8 +50,23 @@
   --text-headline: clamp(1.5rem, 3vw, 2.5rem);
   --text-headline--line-height: 1.1;
 
-  /* --- Motion --- */
+  /* --- Tracking, per size step ---
+     One letter-spacing cannot serve 19px and 120px. Letters read further
+     apart as they grow, so display sizes need negative tracking and small
+     sizes need it back near zero. These pair with the size tokens above;
+     .font-display keeps -0.022em as the mid default for anything unlabelled. */
+  --tracking-mega: -0.038em;
+  --tracking-display: -0.028em;
+  --tracking-headline: -0.02em;
+  --tracking-wordmark: -0.006em;
+
+  /* --- Motion ---
+     Springs, not durations, for anything a finger touches. bounce 0 is
+     critically damped (no overshoot); the 0.2 variant is reserved for
+     motion that a gesture already set going. Mirrored in lib/motion.ts —
+     change both together. */
   --ease-out-quint: cubic-bezier(0.22, 1, 0.36, 1);
+  --press-scale: 0.97;
 }
 
 /* --- Light (default) --- */
@@ -57,6 +78,7 @@
   --tx: #0b1b33;
   --tx-muted: #5c6675;
   --ln: #ddd8ce;
+  --sig-ink: #1d55e0;
   color-scheme: light;
 }
 
@@ -69,6 +91,7 @@
   --tx: #e9eef7;
   --tx-muted: #93a1b5;
   --ln: #1e2d45;
+  --sig-ink: #6f9aff;
   color-scheme: dark;
 }
 
@@ -115,6 +138,49 @@
     font-variation-settings: "wdth" 112;
     letter-spacing: -0.022em;
     font-weight: 700;
+  }
+
+  /* Tracking by size step. Applied alongside .font-display, never instead
+     of it — .font-display carries the face and width axis, these carry the
+     spacing the size actually needs. */
+  .t-mega {
+    letter-spacing: var(--tracking-mega);
+  }
+  .t-display {
+    letter-spacing: var(--tracking-display);
+  }
+  .t-headline {
+    letter-spacing: var(--tracking-headline);
+  }
+  .t-wordmark {
+    letter-spacing: var(--tracking-wordmark);
+  }
+
+  /* Press feedback. The highlight belongs on pointer-down, not on release:
+     waiting for `click` is exactly what makes a tap feel dead, because the
+     finger is already lifting by the time anything happens. 100ms is short
+     enough to read as the surface giving rather than as an animation, which
+     is why it is exempted from the reduced-motion block below.
+
+     Doubled class on purpose — the same trap `.link-underline` documents.
+     A single-class rule loses to any `transition-*` utility on the element,
+     and almost every control here carries `transition-colors`; the utility
+     would replace this transition wholesale and the press would snap. `.press
+     .press` outranks it, so this declaration has to carry the colour fade
+     too — hence the full list rather than transform alone.
+
+     Do NOT put this on a motion.* element: Motion writes `transform` inline
+     and inline beats any stylesheet, so the scale would never paint. Those
+     use `whileTap` instead. */
+  .press.press {
+    transition:
+      transform 100ms ease-out,
+      color 200ms var(--ease-out-quint),
+      background-color 200ms var(--ease-out-quint),
+      border-color 200ms var(--ease-out-quint);
+  }
+  .press.press:active {
+    transform: scale(var(--press-scale));
   }
 
   .font-eyebrow {
@@ -198,21 +264,9 @@
     }
   }
 
-  /* The rule that separates every major section: a hairline carrying a
-     copper tick at its left edge — a repeated structural signature. */
-  .rule-tick {
-    position: relative;
-    border-top: 1px solid var(--color-line);
-  }
-  .rule-tick::before {
-    content: "";
-    position: absolute;
-    top: -1px;
-    left: 0;
-    width: 3.5rem;
-    height: 3px;
-    background-color: var(--color-copper);
-  }
+  /* The section rule — hairline plus copper tick — moved to
+     components/RuleTick.tsx so it can draw itself on entry. It is the site's
+     own structural signature, so it was the one thing worth animating. */
 
   .link-underline {
     background-image: linear-gradient(currentColor, currentColor);
@@ -260,18 +314,6 @@
     }
   }
 
-  /* The intro's name line: each letter rises into place. */
-  @keyframes intro-letter {
-    from {
-      opacity: 0;
-      transform: translateY(14px);
-    }
-    to {
-      opacity: 1;
-      transform: translateY(0);
-    }
-  }
-
   /* Sparse, slow cloud wisps for the descent. Each layer is a wide soft
      blob that drifts across; three of them at different speeds and offsets
      read as thin high cloud rather than as a pattern. */
@@ -282,6 +324,393 @@
     to {
       transform: translate3d(12%, 0, 0) scale(1.15);
     }
+  }
+}
+
+/* ============================================================
+   STAT — panorama Sarajeva + refleksija + natpis (Stats.tsx)
+
+   BOJE: slika se ne preboji ručno. Svijetla tema je prikazuje kakva jest;
+   tamna tema je provlači kroz `invert(1) hue-rotate(180deg)` — tamnoplavi
+   prvi plan postaje svijetao, svijetloplava daljina postaje tamna, pa se
+   dubina čita na #0a1424 bez ikakve podloge. Natpis, linije i sjaj idu
+   kroz tokene `--sk-*`, po jedan skup za svaku temu → nema preklapanja.
+   POKRET (Apple-stil: sporo, slojevito, bez odskakanja): panorama niče iz
+   tla (clip odozdo + blago slijeganje), refleksija lebdi, sjaj prelazi
+   vodom; natpis se slaže slovo po slovo iz zamućenja, linije se crtaju od
+   sredine, pa kroz slova povremeno prođe val svjetline. Scroll-driven dijelovi
+   postoje samo gdje je podržano (animation-timeline); drugdje je sve odmah
+   vidljivo i mirno.
+   ============================================================ */
+
+/* Plavo-siva: siva dominira, plava je samo dašak (sepia → hue-rotate u
+   plavo, pa niska zasićenost). */
+:root {
+  --sk-ink: #3e4a5a;
+  --sk-pulse: #4f78a8;
+  --sk-line: #8d99a8;
+  --sk-sig: #b9c8da;
+  --sk-tone: grayscale(1) sepia(0.45) hue-rotate(180deg) saturate(0.85)
+    brightness(0.95);
+  --sk-glow: rgba(110, 135, 165, 0.18);
+}
+
+[data-theme="dark"] {
+  --sk-ink: #b7c1cd;
+  --sk-pulse: #e8f0fa;
+  --sk-line: #66768a;
+  --sk-sig: #a9bdd6;
+  --sk-tone: grayscale(1) invert(1) sepia(0.45) hue-rotate(180deg)
+    saturate(0.75) brightness(0.88);
+  --sk-glow: rgba(140, 165, 195, 0.14);
+}
+
+.sk-stage {
+  position: relative;
+  overflow: hidden;
+  max-width: 900px;
+  margin-inline: auto;
+  container-type: inline-size;
+  view-timeline: --sk block;
+}
+
+.sk-img {
+  display: block;
+  width: 100%;
+  height: auto;
+  filter: var(--sk-tone);
+}
+
+/* Topli sjaj iza panorame: diše vrlo sporo i blago. */
+.sk-stage::before {
+  content: "";
+  position: absolute;
+  inset: 8% 10% 22%;
+  background: radial-gradient(ellipse at 50% 70%, var(--sk-glow), transparent 70%);
+  opacity: 0.6;
+  animation: sk-breathe 14s ease-in-out infinite alternate;
+  pointer-events: none;
+}
+
+@keyframes sk-breathe {
+  from {
+    opacity: 0.35;
+    transform: scale(0.96);
+  }
+  to {
+    opacity: 0.9;
+    transform: scale(1.04);
+  }
+}
+
+/* SkyStill: dok se skrola refleksija je "uznemirena" (prigušena, sjaj se
+   pojačava); kad skrol stane, smiri se i postane jasnija. */
+.sk-reflect {
+  transition: opacity 0.9s var(--ease-out-quint);
+}
+.sk-reflect::after {
+  transition: opacity 0.9s var(--ease-out-quint);
+}
+.sk-stage[data-moving] .sk-reflect {
+  opacity: 0.32;
+}
+.sk-stage[data-moving] .sk-reflect::after {
+  opacity: 0.55;
+}
+.sk-stage:not([data-moving]) .sk-reflect {
+  opacity: 0.55;
+}
+
+/* ---- ULAZ: kreće tek kad sekcija uđe u ekran ----
+   SkyStill postavlja `data-armed` (JS radi → scena se sakrije) i
+   `data-inview` kad je ~35% sekcije vidljivo. Bez JS-a nema `data-armed`,
+   pa je sve odmah vidljivo. Redoslijed (~2.4 s):
+   0.0 horizont se crta od sredine → 0.25 grad izranja iz horizonta →
+   0.9 odraz se razlije po vodi → 1.1 linije → 1.2 slova jedno po jedno →
+   2.2 prvi prolaz sjaja, pa tek onda tihe petlje. */
+.sk-stage::after {
+  content: "";
+  position: absolute;
+  left: 4%;
+  right: 4%;
+  top: calc(100cqw * 288 / 688 - 1px); /* dno panorame (omjer slike) */
+  height: 1px;
+  background: linear-gradient(to right, transparent, var(--sk-line), transparent);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.sk-stage[data-armed]:not([data-inview]) .sk-sky,
+.sk-stage[data-armed]:not([data-inview]) .sk-reflect,
+.sk-stage[data-armed]:not([data-inview]) .sk-letters > span,
+.sk-stage[data-armed]:not([data-inview]) .sk-rule,
+.sk-stage[data-armed]:not([data-inview])::before {
+  opacity: 0;
+  animation: none;
+}
+
+.sk-stage[data-inview]::after {
+  animation: sk-horizon 1.1s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.sk-stage[data-inview] .sk-sky {
+  transform-origin: 50% 100%;
+  animation: sk-rise 1.5s cubic-bezier(0.22, 1, 0.36, 1) 0.25s both;
+}
+
+.sk-stage[data-inview] .sk-reflect {
+  transform-origin: 50% 0;
+  animation: sk-spill 1.3s cubic-bezier(0.22, 1, 0.36, 1) 0.9s both;
+}
+
+.sk-stage[data-inview] .sk-rule {
+  animation: sk-draw 1s cubic-bezier(0.22, 1, 0.36, 1) 1.1s both;
+}
+
+.sk-stage[data-inview] .sk-letters > span {
+  animation:
+    sk-letter-in 0.9s cubic-bezier(0.22, 1, 0.36, 1)
+      calc(1.2s + var(--i, 0) * 0.07s) both,
+    sk-pulse 7s ease-in-out calc(3s + var(--i, 0) * 0.17s) infinite;
+}
+
+.sk-stage[data-inview] .sk-reflect::after {
+  animation-delay: 2.2s;
+}
+
+.sk-stage[data-inview]::before {
+  animation: sk-breathe 14s ease-in-out 1.6s infinite alternate both;
+}
+
+@keyframes sk-horizon {
+  0% {
+    opacity: 0;
+    transform: scaleX(0);
+  }
+  40% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: scaleX(1);
+  }
+}
+
+@keyframes sk-rise {
+  from {
+    clip-path: inset(100% 0 0 0);
+    opacity: 0;
+    transform: translateY(14px);
+    filter: blur(3px);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+}
+
+@keyframes sk-spill {
+  from {
+    opacity: 0;
+    transform: scaleY(0.4);
+  }
+  to {
+    transform: none;
+  }
+}
+
+/* Refleksija: ista slika, okrenuta, kraća, blijedi prema dolje i prugasta
+   kao odsjaj na vodi. Maska je na omotaču (nepomična), pomjeranje na
+   unutrašnjem sloju, okretanje na samoj slici — tri transforma, nijedan se
+   ne bije s drugim. */
+.sk-reflect {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 688 / 96;
+  overflow: hidden;
+  opacity: 0.5;
+  -webkit-mask-image:
+    linear-gradient(to bottom, rgba(0, 0, 0, 0.9), transparent 90%),
+    repeating-linear-gradient(to bottom, #000 0 2px, transparent 2px 5px);
+  -webkit-mask-composite: source-in;
+  mask-image:
+    linear-gradient(to bottom, rgba(0, 0, 0, 0.9), transparent 90%),
+    repeating-linear-gradient(to bottom, #000 0 2px, transparent 2px 5px);
+  mask-composite: intersect;
+}
+
+.sk-reflect-drift {
+  position: absolute;
+  inset: 0;
+  animation: sk-drift 56s ease-in-out infinite alternate;
+}
+
+.sk-reflect .sk-img {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform: scaleY(-1);
+  transform-origin: 50% 50%;
+}
+
+/* Sjaj preko vode: mekan pojas svjetla prelazi refleksiju (pod istom
+   maskom). Samo transform + opacity. */
+.sk-reflect::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 55%;
+  background: linear-gradient(
+    100deg,
+    transparent 0%,
+    var(--sk-sig) 50%,
+    transparent 100%
+  );
+  opacity: 0.32;
+  transform: translateX(-100%);
+  animation: sk-glint 12s ease-in-out infinite;
+  pointer-events: none;
+}
+
+@keyframes sk-glint {
+  0% {
+    transform: translateX(-100%);
+  }
+  70%,
+  100% {
+    transform: translateX(300%);
+  }
+}
+
+@keyframes sk-drift {
+  from {
+    transform: translateX(-0.4%) skewX(-0.35deg);
+  }
+  to {
+    transform: translateX(0.4%) skewX(0.35deg);
+  }
+}
+
+/* ---- Natpis: debeli, široko razmaknuta slova između dvije linije ---- */
+.sk-wordmark {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(0.9rem, 3.2vw, 2.2rem);
+  margin: 0.6rem 0 0;
+}
+
+.sk-letters {
+  display: inline-flex;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: clamp(1.45rem, 0.9rem + 2.8vw, 3.2rem);
+  line-height: 1;
+  letter-spacing: 0.24em;
+  margin-right: -0.24em; /* kompenzira razmak iza zadnjeg slova → prava sredina */
+  color: var(--sk-ink);
+}
+
+.sk-letters > span {
+  display: inline-block;
+  animation: sk-pulse 7s ease-in-out calc(var(--i, 0) * 0.17s) infinite;
+}
+
+@keyframes sk-pulse {
+  0%,
+  22%,
+  100% {
+    color: var(--sk-ink);
+  }
+  9% {
+    color: var(--sk-pulse);
+  }
+}
+
+.sk-rule {
+  flex: 0 1 clamp(36px, 13vw, 170px);
+  height: 1px;
+  background: linear-gradient(to right, transparent, var(--sk-line));
+  transform-origin: 100% 50%;
+}
+
+.sk-rule-r {
+  background: linear-gradient(to left, transparent, var(--sk-line));
+  transform-origin: 0 50%;
+}
+
+@keyframes sk-letter-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.55em);
+    filter: blur(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+}
+
+@keyframes sk-draw {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: none;
+  }
+}
+
+@supports (animation-timeline: view()) {
+  /* Blagi paralaks: panorama se pomjera sporije od stranice. */
+  .sk-sky .sk-img {
+    animation: sk-parallax linear both;
+    animation-timeline: --sk;
+    animation-range: cover 0% cover 100%;
+  }
+}
+
+@keyframes sk-parallax {
+  from {
+    transform: translateY(10px);
+  }
+  to {
+    transform: translateY(-10px);
+  }
+}
+
+/* Scroll-driven animacije NE slušaju globalno pravilo ispod (trajanje im
+   je određeno skrolom), zato se ovdje gase izričito. */
+@media (prefers-reduced-motion: reduce) {
+  .sk-sky,
+  .sk-rule {
+    animation: none !important;
+    transform: none !important;
+    clip-path: none !important;
+    opacity: 1 !important;
+  }
+  .sk-letters > span {
+    animation: none !important;
+    transform: none !important;
+    filter: none !important;
+    opacity: 1 !important;
+  }
+  .sk-reflect-drift {
+    animation: none !important;
+  }
+  .sk-sky .sk-img,
+  .sk-reflect,
+  .sk-stage::after,
+  .sk-stage::before {
+    animation: none !important;
+    transform: none !important;
+  }
+  .sk-reflect::after {
+    display: none;
   }
 }
 
@@ -298,25 +727,181 @@
     transition-duration: 0.001ms !important;
     scroll-behavior: auto !important;
   }
-  .reveal-on-scroll {
-    opacity: 1 !important;
-    transform: none !important;
+
+  /* Reduced motion means no vestibular motion, not no feedback. A 100ms
+     press scale is the interface answering the finger — removing it makes
+     every control feel broken, which helps nobody. It stays. */
+  .press.press {
+    transition-duration: 100ms !important;
   }
 }
 
-@keyframes marquee-drift {
+/* ============================================================
+   Materials — the translucent chrome resolves to solid surfaces when the
+   reader has asked for less transparency or more contrast. Classes are
+   attached in Header/Hero/InitiativeJourney; the blur utilities they carry
+   are overridden here rather than conditionally rendered, so there is one
+   place to look when a material misbehaves.
+   ============================================================ */
+
+@media (prefers-reduced-transparency: reduce) {
+  .material-chrome,
+  .material-pill,
+  .material-quicknav,
+  .material-panel {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    background-color: var(--color-surface) !important;
+  }
+  .material-quicknav,
+  [data-theme="dark"] .material-chrome,
+  [data-theme="dark"] .material-pill {
+    background-color: var(--color-surface-deep) !important;
+  }
+  .material-quicknav,
+  .material-panel {
+    color: #fff;
+  }
+  .material-panel {
+    background-color: var(--color-surface-brand) !important;
+  }
+}
+
+@media (prefers-contrast: more) {
+  .material-chrome,
+  .material-pill,
+  .material-quicknav,
+  .material-panel {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    border-color: currentColor !important;
+  }
+  .material-chrome,
+  .material-pill {
+    background-color: var(--color-surface) !important;
+  }
+  .material-quicknav {
+    background-color: var(--color-surface-deep) !important;
+  }
+  .material-panel {
+    background-color: var(--color-surface-brand) !important;
+  }
+}
+
+/* ============================================================
+   Theme wipe — the new theme arrives as a circle growing out of the switch
+   that caused it, rather than the browser's default cross-fade.
+
+   Scoped to the .theme-sweep class so it only ever applies to this one
+   transition; ThemeToggle adds it, starts the transition, and removes it
+   again. The custom properties are the switch's own centre and the distance
+   to the furthest corner, both measured at click time.
+
+   Firefox has no View Transitions yet and reduced-motion callers skip the
+   API entirely, so both fall through to the plain attribute swap and the
+   300ms colour transition on body — which is exactly what used to happen.
+   ============================================================ */
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+html.theme-sweep::view-transition-old(root) {
+  z-index: 0;
+}
+html.theme-sweep::view-transition-new(root) {
+  z-index: 1;
+  animation: theme-sweep 560ms var(--ease-out-quint);
+}
+
+/* The body colour transition would otherwise run underneath the wipe and
+   smear the edge of the circle. */
+html.theme-sweep body {
+  transition: none;
+}
+
+@keyframes theme-sweep {
   from {
-    transform: translateX(0);
+    clip-path: circle(0px at var(--vt-x) var(--vt-y));
   }
   to {
-    transform: translateX(-50%);
+    clip-path: circle(var(--vt-r) at var(--vt-x) var(--vt-y));
   }
 }
 
-.marquee-track {
-  animation: marquee-drift 46s linear infinite;
-  will-change: transform;
+.initiative-note {
+  padding: 14px 16px;
+  border: 1px solid rgba(111, 154, 255, 0.5);
+  border-radius: 4px;
+  animation: initiative-note-glow 3s ease-in-out infinite;
 }
-.marquee-track:hover {
-  animation-play-state: paused;
+
+@keyframes initiative-note-glow {
+  0%,
+  100% {
+    border-color: rgba(111, 154, 255, 0.4);
+    box-shadow: 0 0 0 rgba(111, 154, 255, 0);
+  }
+
+  50% {
+    border-color: rgba(111, 154, 255, 0.95);
+    box-shadow: 0 0 12px rgba(111, 154, 255, 0.18);
+  }
+}
+
+/* ============================================================
+   Column divider — "Mandat i sjednice" | "Gdje provjeriti" (SRC)
+   Hairline in --color-muted at 60 %, so it is a theme token and keeps
+   contrast in both themes (--color-line alone is ~1.1:1 on the dark
+   surface). A short copper glint travels down it, rests, repeats.
+   It is one transform on one element — no dependencies, no layout.
+   ============================================================ */
+
+.col-divider {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 1px;
+  transform: translateX(-0.5px);
+  overflow: hidden;
+  pointer-events: none;
+  background: color-mix(in srgb, var(--color-muted) 60%, transparent);
+}
+
+.col-divider::after {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 22%;
+  background: linear-gradient(
+    to bottom,
+    transparent,
+    var(--color-copper-lift) 50%,
+    transparent
+  );
+  opacity: 0.85;
+  transform: translateY(-100%);
+  animation: col-divider-glint 9s cubic-bezier(0.45, 0, 0.25, 1) 1.2s infinite;
+}
+
+@keyframes col-divider-glint {
+  0% {
+    transform: translateY(-100%);
+  }
+  65%,
+  100% {
+    transform: translateY(460%);
+  }
+}
+
+/* Reduced motion: the line stays, the glint goes (the global rule would
+   otherwise freeze it mid-line at its end frame). */
+@media (prefers-reduced-motion: reduce) {
+  .col-divider::after {
+    animation: none;
+    display: none;
+  }
 }

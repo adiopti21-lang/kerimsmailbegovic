@@ -1,19 +1,20 @@
 "use client";
 
-/* The crest as a real solid, with a different coat of arms on each face.
-
-   Front: Općina Stari Grad. Back: Kanton Sarajevo. One object, one animation —
-   the reverse is simply what you see when it turns far enough.
-
-   Edges are modelled, not keyed: the earlier version was a PNG on a plane and
-   alphaTest cut its silhouette on a hard threshold, which is why it looked
-   ragged. An extruded solid has no alpha at the edge at all.
+/* The crest as a real solid with the same municipal coat of arms on both faces.
+   The reverse face is a mirrored copy so the object still reads as a real
+   three-dimensional shield while keeping the municipality as the sole mark.
 */
 
 import { useMemo, useRef } from "react";
 import { useFrame, useLoader, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { easeInCubic, easeInOutCubic, type Stage } from "./stages";
+import { DAMPER_TRACK } from "@/lib/motion";
+
+/* Coast rate after a throw. Deliberately below DAMPER_TRACK (~9.9): the
+   release already projected the target forward, so this is the glide, and a
+   glide that arrives in 0.4s is not a glide. ~1.2s to settle. */
+const GLIDE_RATE = 2.4;
 
 const HALF_W = 0.75;
 const TOP_Y = 0.99;
@@ -108,13 +109,20 @@ export default function CrestDiamond({
   pointer,
   light,
   touch = false,
+  gliding = false,
 }: {
   stage: Stage;
   progress: number;
   pointer: { x: number; y: number };
   light: boolean;
-  /** True when the pointer is a finger — the follow speed is tuned per input. */
+  /** Still passed by IntroScene's prop spread, no longer read here: the
+      follow rate is now derived from a target response (lib/motion.ts) rather
+      than hand-tuned per input, and 0.4s is right for both a cursor and a
+      finger. IntroExperience still needs the flag — it is what switches the
+      drag from absolute to relative mapping. */
   touch?: boolean;
+  /** Set from release until the next touch: coast instead of track. */
+  gliding?: boolean;
 }) {
   const group = useRef<THREE.Group>(null);
 
@@ -136,9 +144,9 @@ export default function CrestDiamond({
   const cm = 37.8 / (canvas.height / viewport.height);
 
   const [front, back] = useLoader(THREE.TextureLoader, [
-    "/images/grb-stari-grad.png",
-    "/images/grb-kanton-sarajevo.png",
-  ]);
+  "/images/grb-stari-grad.png",
+  "/images/grb-stari-grad.png",
+]);
 
   useMemo(() => {
     for (const t of [front, back]) {
@@ -251,11 +259,24 @@ export default function CrestDiamond({
          to the cursor reads as a cursor, one that eases after it reads as
          mass. Touch keeps the quicker follow — a finger drag wants to feel
          like it is actually moving the thing. */
-      /* 1.5π of travel and a quicker follow (3.0 mouse / 5.0 touch) — both
-         raised on request: "easier to move and turn". A quarter-screen of
-         mouse travel is now ~135° of shield, and the lag behind the cursor
-         is short enough to feel held rather than towed. */
-      const follow = touch ? 5 : 3;
+      /* 1.5π of travel. Two follow rates, because holding and throwing are
+         different acts.
+
+         While the pointer is down the crest should feel *held*: DAMPER_TRACK
+         is the first-order rate equivalent to a 0.4s critically damped
+         response (k ≈ 10), derived in lib/motion.ts rather than guessed. The
+         old 3.0/5.0 pair settled in about 1.3s and 0.8s, which is why the
+         shield always seemed to arrive slightly after the hand.
+
+         Once thrown, the target has already been moved out ahead by the
+         release velocity (IntroExperience projects it), so a fast rate here
+         would teleport the crest to the end of the throw. GLIDE is slow on
+         purpose: it is the coast, and it is the part that reads as mass. */
+      const follow = gliding
+      ? GLIDE_RATE
+      :touch
+       ? DAMPER_TRACK * 1.1
+    : DAMPER_TRACK * 0.9;
       const targetY =
         (pointer.x * 0.5 + 0.5) * Math.PI * 1.5 - Math.PI * 0.25 + Math.sin(t * 0.26) * 0.08;
       g.rotation.y += (targetY - g.rotation.y) * Math.min(1, delta * follow);

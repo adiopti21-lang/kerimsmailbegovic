@@ -1,6 +1,11 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextResponse } from "next/server";
 import { appendFile, mkdir } from "node:fs/promises";
 import path from "node:path";
+import { clientIp, isAllowedOrigin, readCappedJson } from "@/lib/chat/guards";
+import { MAX_MESSAGE_CHARS, MIN_MESSAGE_CHARS } from "@/lib/chat/limits";
+import { slackBlocks, telegramText } from "@/lib/chat/format";
+import { resolveTelegram, type TelegramConfig } from "@/lib/chat/telegram-env";
+import { checkRateLimit } from "@/lib/ratelimit";
 
 /* ============================================================================
    CITIZEN MESSAGE RELAY
@@ -9,8 +14,9 @@ import path from "node:path";
    whichever channel is configured, in this order:
 
      1. SLACK_WEBHOOK_URL     — Slack incoming webhook
-     2. TELEGRAM_BOT_TOKEN
-        + TELEGRAM_CHAT_ID    — Telegram bot -> Kerim's phone
+     2. Telegram bot, chosen by resolveTelegram (lib/chat/telegram-env.ts):
+        TELEGRAM_BOT_TOKEN_OVERRIDE + TELEGRAM_CHAT_ID_OVERRIDE (dev bot,
+        "[TEST] " prefix) wins over TELEGRAM_BOT_TOKEN + TELEGRAM_CHAT_ID
      3. local JSONL file      — development only, so the UI can be exercised
                                 without credentials. Never used in production.
 
@@ -35,215 +41,94 @@ type Payload = {
   website?: string;
 };
 
-/* ---------------------------------------------------------------------------
-   RATE LIMITING — three tiers.
+/* Rate limiting lives in lib/ratelimit.ts: 5 per minute and 10 per 24 hours
+   per client, in Upstash when configured, in memory otherwise. This endpoint
+   is the QUICK channel; formal initiatives go through the form
+   (components/InicijativaForm.tsx), which has its own path. */
 
-   A burst limit alone does not bound anything: 5/minute still permits 7200
-   messages a day. Since a human reads every one of these, the daily caps are
-   the limit that actually matters; the burst tier only stops a fast script.
+const MAX_BODY_BYTES = 16_384;
 
-     burst       5 / minute       blunt anti-script
-     daily      10 / 24h          total messages from one address
-     initiative  1 / 30 days      proposals specifically
+const STATUS = {
+  BAD_REQUEST: 400,
+  FORBIDDEN: 403,
+  PAYLOAD_TOO_LARGE: 413,
+  UNSUPPORTED_MEDIA_TYPE: 415,
+  TOO_MANY_REQUESTS: 429,
+  BAD_GATEWAY: 502,
+  UNAVAILABLE: 503,
+} as const;
 
-   The two tiers answer different questions and so run on different clocks.
-   Chat is for day-to-day contact, so its ceiling is daily. An initiative is
-   a formal proposal that a councillor has to carry into a session — one per
-   person per month is the honest rate at which those can actually be filed,
-   and the scarcity is the point: it makes each proposal considered rather
-   than fired off. The cap is stated on the page (contact.limitNote) — a
-   limit a citizen only discovers by hitting it reads as a malfunction, not
-   a rule.
+const MSG = {
+  FORBIDDEN: "Zahtjev nije dozvoljen.",
+  INVALID: "Neispravan zahtjev.",
+  TOO_LONG: "Poruka je preduga.",
+  TOO_SHORT: "Poruka je prekratka.",
+  SEND_FAILED: "Slanje nije uspjelo. Pokušajte ponovo.",
+  NO_CHANNEL:
+    "Kanal za poruke trenutno nije dostupan. Molimo pišite na e-mail iz sekcije Kontakt.",
+} as const;
 
-   In-memory, so it resets on redeploy. Acceptable at this size and honest
-   about it; on a serverless host each instance keeps its own counters, which
-   weakens but does not remove the bound. Move to Redis/Upstash keyed the same
-   way when this goes to production — see CHATBOT.md.
-   ------------------------------------------------------------------------ */
-
-const MINUTE = 60_000;
-const DAY = 24 * 60 * 60_000;
-const MONTH = 30 * DAY;
-
-const LIMITS = {
-  burst: { windowMs: MINUTE, max: 5 },
-  daily: { windowMs: DAY, max: 10 },
-  monthlyInitiative: { windowMs: MONTH, max: 1 },
-};
-
-type Bucket = { all: number[]; initiative: number[] };
-const BUCKETS = new Map<string, Bucket>();
-
-/* Without pruning this Map is an unbounded memory leak — every address that
-   ever posted would be retained for the life of the process.
-   The two lists expire on their own windows: dropping initiative stamps at
-   24h would silently reset the monthly cap every day. */
-function prune(now: number) {
-  for (const [ip, b] of BUCKETS) {
-    b.all = b.all.filter((t) => now - t < LIMITS.daily.windowMs);
-    b.initiative = b.initiative.filter(
-      (t) => now - t < LIMITS.monthlyInitiative.windowMs
-    );
-    if (!b.all.length && !b.initiative.length) BUCKETS.delete(ip);
-  }
-}
-
-type LimitVerdict = { ok: true } | { ok: false; error: string; retryAfter: number };
-
-function checkAndRecord(ip: string, isInitiative: boolean): LimitVerdict {
-  const now = Date.now();
-  prune(now);
-
-  const b = BUCKETS.get(ip) ?? { all: [], initiative: [] };
-
-  const inBurst = b.all.filter((t) => now - t < LIMITS.burst.windowMs);
-  if (inBurst.length >= LIMITS.burst.max) {
-    return {
-      ok: false,
-      error: "Previše poruka u kratkom vremenu. Pokušajte za minutu.",
-      retryAfter: 60,
-    };
-  }
-
-  if (b.all.length >= LIMITS.daily.max) {
-    return {
-      ok: false,
-      error:
-        "Dostigli ste dnevni limit poruka. Pokušajte ponovo sutra ili nazovite ured Općine.",
-      retryAfter: 3600,
-    };
-  }
-
-  if (isInitiative && b.initiative.length >= LIMITS.monthlyInitiative.max) {
-    /* Tell them WHEN, not just "no" — a refusal with no date is a dead end. */
-    const oldest = Math.min(...b.initiative);
-    const freeAt = new Date(oldest + LIMITS.monthlyInitiative.windowMs);
-    const when = freeAt.toLocaleDateString("bs-BA", {
-      day: "numeric",
-      month: "long",
-      year: "numeric",
-    });
-    return {
-      ok: false,
-      error: `Već ste poslali prijedlog ovaj mjesec. Novi možete poslati od ${when}. Za druga pitanja koristite chat.`,
-      retryAfter: Math.max(60, Math.ceil((freeAt.getTime() - now) / 1000)),
-    };
-  }
-
-  b.all.push(now);
-  if (isInitiative) b.initiative.push(now);
-  BUCKETS.set(ip, b);
-  return { ok: true };
+function errMsg(err: unknown) {
+  return err instanceof Error ? err.message : String(err);
 }
 
 function clean(v: unknown, max: number) {
   return typeof v === "string" ? v.trim().slice(0, max) : "";
 }
 
-export async function POST(req: NextRequest) {
-  let body: Payload;
-  try {
-    body = await req.json();
-  } catch {
-    return NextResponse.json({ error: "Neispravan zahtjev." }, { status: 400 });
+function fail(status: number, error: string, headers?: Record<string, string>) {
+  return NextResponse.json({ error }, { status, headers });
+}
+
+function isPlainObject(v: unknown): v is Record<string, unknown> {
+  return !!v && typeof v === "object" && !Array.isArray(v);
+}
+
+type Parsed = { ok: true; record: Record<string, string> } | { ok: false; res: NextResponse };
+
+/** Cleans a payload into the relay record, or says why it is refused. */
+function toRecord(body: Payload, messageId: string): Parsed {
+  const message = clean(body.message, MAX_MESSAGE_CHARS);
+  if (message.length < MIN_MESSAGE_CHARS) {
+    return { ok: false, res: fail(STATUS.BAD_REQUEST, MSG.TOO_SHORT) };
   }
-
-  /* Silently accept and discard bot submissions — no signal to the spammer. */
-  if (clean(body.website, 200)) {
-    return NextResponse.json({ ok: true });
+  /* clean() truncates, so an over-long message has to be refused on the raw
+     value or it would be silently cut and relayed. */
+  if (typeof body.message === "string" && body.message.trim().length > MAX_MESSAGE_CHARS) {
+    return { ok: false, res: fail(STATUS.BAD_REQUEST, MSG.TOO_LONG) };
   }
-
-  const ip =
-    req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
-    req.headers.get("x-real-ip") ||
-    "local";
-
-  const name = clean(body.name, 120);
-  const contact = clean(body.contact, 160);
-  const neighbourhood = clean(body.neighbourhood, 120);
-  const message = clean(body.message, 4000);
-  const origin = clean(body.origin, 40) || "chat";
-  const isInitiative = origin === "initiative";
-
-  /* Validate before spending a rate-limit slot — a typo should not burn one
-     of the three daily proposals. */
-  if (message.length < 5) {
-    return NextResponse.json({ error: "Poruka je prekratka." }, { status: 400 });
-  }
-
-  if (isInitiative) {
-    if (message.length < 40) {
-      return NextResponse.json(
-        {
-          error:
-            "Prijedlog je prekratak. Opišite šta je problem, gdje je, i šta bi trebalo uraditi.",
-        },
-        { status: 400 }
-      );
-    }
-    if (!neighbourhood) {
-      return NextResponse.json(
-        { error: "Za prijedlog inicijative navedite ulicu ili mjesnu zajednicu." },
-        { status: 400 }
-      );
-    }
-  }
-
-  const verdict = checkAndRecord(ip, isInitiative);
-  if (!verdict.ok) {
-    return NextResponse.json(
-      { error: verdict.error },
-      { status: 429, headers: { "Retry-After": String(verdict.retryAfter) } }
-    );
-  }
-
-  const messageId = `msg_${Date.now().toString(36)}_${Math.random()
-    .toString(36)
-    .slice(2, 8)}`;
-
-  const record = {
-    messageId,
-    receivedAt: new Date().toISOString(),
-    origin,
-    kind: isInitiative ? "PRIJEDLOG INICIJATIVE" : "Pitanje građanina",
-    name: name || "(nije ostavljeno ime)",
-    contact: contact || "(nije ostavljen kontakt)",
-    neighbourhood: neighbourhood || "—",
-    message,
+  return {
+    ok: true,
+    record: {
+      messageId,
+      receivedAt: new Date().toISOString(),
+      origin: clean(body.origin, 40) || "chat",
+      kind: "Pitanje građanina",
+      name: clean(body.name, 120) || "(nije ostavljeno ime)",
+      contact: clean(body.contact, 160) || "(nije ostavljen kontakt)",
+      neighbourhood: clean(body.neighbourhood, 120) || "—",
+      message,
+    },
   };
+}
 
-  /* ---------------------------------------------------------- 1. Slack --- */
+/** Sends the record to the first configured channel. */
+async function deliver(record: Record<string, string>): Promise<NextResponse> {
+  const { messageId } = record;
+  const sent = (ok: boolean) =>
+    ok ? NextResponse.json({ ok: true, messageId }) : fail(STATUS.BAD_GATEWAY, MSG.SEND_FAILED);
+
   const slack = process.env.SLACK_WEBHOOK_URL;
-  if (slack) {
-    const ok = await sendSlack(slack, record);
-    if (ok) return NextResponse.json({ ok: true, messageId });
-    return NextResponse.json(
-      { error: "Slanje nije uspjelo. Pokušajte ponovo." },
-      { status: 502 }
-    );
-  }
+  if (slack) return sent(await sendSlack(slack, record));
 
-  /* ------------------------------------------------------- 2. Telegram --- */
-  const tgToken = process.env.TELEGRAM_BOT_TOKEN;
-  const tgChat = process.env.TELEGRAM_CHAT_ID;
-  if (tgToken && tgChat) {
-    const ok = await sendTelegram(tgToken, tgChat, record);
-    if (ok) return NextResponse.json({ ok: true, messageId });
-    return NextResponse.json(
-      { error: "Slanje nije uspjelo. Pokušajte ponovo." },
-      { status: 502 }
-    );
-  }
+  const tg = resolveTelegram(process.env);
+  if (tg) return sent(await sendTelegram(tg, record));
 
-  /* ------------------------------------ 3. Dev-only local file fallback --- */
+  /* Dev-only local file fallback. */
   if (process.env.NODE_ENV !== "production") {
     const dir = path.join(process.cwd(), ".messages");
     await mkdir(dir, { recursive: true });
-    await appendFile(
-      path.join(dir, "inbox.jsonl"),
-      JSON.stringify(record) + "\n",
-      "utf8"
-    );
+    await appendFile(path.join(dir, "inbox.jsonl"), JSON.stringify(record) + "\n", "utf8");
     console.warn(
       `[chat] No SLACK_WEBHOOK_URL or TELEGRAM_* configured. ` +
         `Message ${messageId} written to .messages/inbox.jsonl instead.`
@@ -252,13 +137,39 @@ export async function POST(req: NextRequest) {
   }
 
   console.error("[chat] No delivery channel configured in production.");
-  return NextResponse.json(
-    {
-      error:
-        "Kanal za poruke trenutno nije dostupan. Molimo pišite na e-mail iz sekcije Kontakt.",
-    },
-    { status: 503 }
-  );
+  return fail(STATUS.UNAVAILABLE, MSG.NO_CHANNEL);
+}
+
+/* Pipeline: origin -> content type / size / JSON -> honeypot -> validation ->
+   rate limit -> delivery. Validation runs before the rate limit so a typo does
+   not burn one of the daily messages. */
+export async function POST(req: Request) {
+  if (!isAllowedOrigin(req.headers.get("origin"), process.env)) {
+    return fail(STATUS.FORBIDDEN, MSG.FORBIDDEN);
+  }
+
+  const read = await readCappedJson(req, MAX_BODY_BYTES);
+  if (!read.ok) {
+    return fail(read.status, read.status === STATUS.PAYLOAD_TOO_LARGE ? MSG.TOO_LONG : MSG.INVALID);
+  }
+  if (!isPlainObject(read.value)) return fail(STATUS.BAD_REQUEST, MSG.INVALID);
+  const body = read.value as Payload;
+
+  /* Silently accept and discard bot submissions — no signal to the spammer. */
+  if (clean(body.website, 200)) return NextResponse.json({ ok: true });
+
+  const messageId = `msg_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
+  const parsed = toRecord(body, messageId);
+  if (!parsed.ok) return parsed.res;
+
+  const verdict = await checkRateLimit(clientIp(req.headers));
+  if (!verdict.allowed) {
+    return fail(STATUS.TOO_MANY_REQUESTS, verdict.error ?? MSG.INVALID, {
+      "Retry-After": String(verdict.retryAfter ?? 60),
+    });
+  }
+
+  return deliver(parsed.record);
 }
 
 /* ---------------------------------------------------------------- Slack --- */
@@ -266,32 +177,7 @@ export async function POST(req: NextRequest) {
 async function sendSlack(webhook: string, r: Record<string, string>) {
   /* Block Kit rather than plain text: the blocks are already shaped for the
      phase-2 approval flow, where actions get appended to this same message. */
-  const payload = {
-    text: `${r.kind} — ${r.name}`,
-    blocks: [
-      {
-        type: "header",
-        text: { type: "plain_text", text: r.kind, emoji: false },
-      },
-      {
-        type: "section",
-        fields: [
-          { type: "mrkdwn", text: `*Ime:*\n${r.name}` },
-          { type: "mrkdwn", text: `*Kontakt:*\n${r.contact}` },
-          { type: "mrkdwn", text: `*Lokacija:*\n${r.neighbourhood}` },
-          { type: "mrkdwn", text: `*Izvor:*\n${r.origin}` },
-        ],
-      },
-      {
-        type: "section",
-        text: { type: "mrkdwn", text: `*Pitanje:*\n${r.message}` },
-      },
-      {
-        type: "context",
-        elements: [{ type: "mrkdwn", text: `\`${r.messageId}\` · ${r.receivedAt}` }],
-      },
-    ],
-  };
+  const payload = { text: `${r.kind} — ${r.name}`, blocks: slackBlocks(r) };
 
   try {
     const res = await fetch(webhook, {
@@ -299,38 +185,21 @@ async function sendSlack(webhook: string, r: Record<string, string>) {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload),
     });
+    if (!res.ok) console.error("[chat] Slack delivery failed:", `HTTP ${res.status}`);
     return res.ok;
   } catch (err) {
-    console.error("[chat] Slack delivery failed:", err);
+    console.error("[chat] Slack delivery failed:", errMsg(err));
     return false;
   }
 }
 
 /* ------------------------------------------------------------- Telegram --- */
 
-function escapeHtml(s: string) {
-  return s
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;");
-}
-
 async function sendTelegram(
-  token: string,
-  chatId: string,
+  { token, chatId, test }: TelegramConfig,
   r: Record<string, string>
 ) {
-  const text = [
-    `<b>${escapeHtml(r.kind)}</b>`,
-    "",
-    `<b>Ime:</b> ${escapeHtml(r.name)}`,
-    `<b>Kontakt:</b> ${escapeHtml(r.contact)}`,
-    `<b>Lokacija:</b> ${escapeHtml(r.neighbourhood)}`,
-    "",
-    escapeHtml(r.message),
-    "",
-    `<code>${r.messageId}</code>`,
-  ].join("\n");
+  const text = telegramText(r, test);
 
   try {
     const res = await fetch(
@@ -346,9 +215,10 @@ async function sendTelegram(
         }),
       }
     );
+    if (!res.ok) console.error("[chat] Telegram delivery failed:", `HTTP ${res.status}`);
     return res.ok;
   } catch (err) {
-    console.error("[chat] Telegram delivery failed:", err);
+    console.error("[chat] Telegram delivery failed:", errMsg(err));
     return false;
   }
 }

@@ -108,43 +108,33 @@ Citizen question
 
 ---
 
-## Two modes, one endpoint
+## Two routes: chat is quick, the form is formal
 
-The widget opens in one of two framings; both POST to `/api/chat`.
+| Route | Where | Goes to |
+|---|---|---|
+| **Chat** ("Pitajte Kerima") | floating launcher | `/api/chat` → Slack / Telegram |
+| **Formular** (vijećnička inicijativa) | Kontakt section CTA (the only button), "Otvorite formular" link in the chat | Web3Forms → Kerim's e-mail |
 
-| Mode | Opened from | `origin` | Location field |
-|---|---|---|---|
-| Question | floating launcher | `chat-widget` | optional |
-| Initiative proposal | Kontakt section button | `initiative` | **required** |
+The chat has ONE mode now (`origin: chat-widget`, location optional). The old
+`initiative` mode, its 40-character minimum, required location and monthly cap
+were removed when the form took over the formal route. The form is
+`components/InicijativaForm.tsx`; its setup (Web3Forms key, attachments) is in
+that file's header comment.
 
-Initiatives also require ≥40 characters — a one-line proposal cannot be
-acted on. Both arrive labelled (`PRIJEDLOG INICIJATIVE` vs `Pitanje
-građanina`) in the Slack header / Telegram bold line, so they are
-triageable at a glance.
-
-## Rate limiting
+## Rate limiting (chat)
 
 A burst limit alone bounds nothing: 5/minute still permits 7200 messages a
-day. Since a human reads every one, the **daily** caps are the real limit.
+day. Since a human reads every one, the **daily** cap is the real limit.
 
 | Tier | Limit | Purpose |
 |---|---|---|
 | burst | 5 / minute | stops a fast script |
 | daily | 10 / 24h | total messages from one address |
-| initiative | 3 / 24h | proposals specifically |
 
-Proposals are capped harder than questions on purpose — a proposal is meant
-to be considered and filed, so unlimited submission devalues every one.
+**Validation runs before a slot is spent.** A too-short message returns 400
+without consuming one — a typo should not cost someone a daily allowance.
 
-Two deliberate details:
-
-- **The cap is stated on the page** (`contact.limitNote`). A limit a citizen
-  only discovers by hitting it reads as a malfunction, not a rule.
-- **Validation runs before a slot is spent.** A too-short proposal or a
-  missing location returns 400 without consuming one of the three — a typo
-  should not cost someone a daily allowance.
-
-Verify with `node scripts/test-limits.mjs` (10 assertions against the live
+Verify with `node scripts/test-limits.mjs` (4 assertions against the live
 endpoint, including that rejects don't burn slots and that limits are
 per-address).
 
@@ -158,4 +148,4 @@ Move `BUCKETS` to Redis/Upstash keyed identically before launch.
 
 - Honeypot field — visually hidden, not `display:none`, so bots fill it
 - Length caps on every field
-- Minimum message length of 5 characters (40 for initiatives)
+- Minimum message length of 5 characters

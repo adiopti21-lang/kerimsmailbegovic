@@ -31,10 +31,9 @@ import SpaceBackdrop from "./SpaceBackdrop";
 import SarajevoBackdrop from "../SarajevoBackdrop";
 import { fireHandoff } from "./handoff";
 import { hero } from "@/content/site";
+import { project } from "@/lib/motion";
 
 const IntroScene = dynamic(() => import("./IntroScene"), { ssr: false });
-
-export const INTRO_SESSION_KEY = "ks-intro-seen";
 
 type Props = { onDone: () => void };
 
@@ -48,6 +47,10 @@ export default function IntroExperience({ onDone }: Props) {
   const [light, setLight] = useState(false);
   const [ready, setReady] = useState(false);
   const [touch, setTouch] = useState(false);
+  /* True from the instant a throw is released until the next touch. The
+     crest follows the pointer tightly while it is held and coasts slowly
+     once it is let go — one flag, two follow rates (see CrestDiamond). */
+  const [gliding, setGliding] = useState(false);
 
   const stageRef = useRef<Stage>("crest");
   const startedAt = useRef<number>(performance.now());
@@ -63,11 +66,6 @@ export default function IntroExperience({ onDone }: Props) {
   const finish = useCallback(() => {
     if (finished.current) return;
     finished.current = true;
-    try {
-      sessionStorage.setItem(INTRO_SESSION_KEY, "1");
-    } catch {
-      /* private mode — it simply plays again next time */
-    }
     onDone();
   }, [onDone]);
 
@@ -131,17 +129,48 @@ export default function IntroExperience({ onDone }: Props) {
      scroll underneath if it ever needs to. */
   useEffect(() => {
     let last: { x: number; y: number } | null = null;
+    /* Short history rather than a single last-delta. One frame's delta is
+       noisy — a finger that has already begun lifting reports a near-zero
+       move on its final event, and a throw would register as a stop. Four
+       samples over ~60ms is enough to read intent and short enough not to
+       average a direction change away. */
+    let history: { x: number; t: number }[] = [];
     const clamp = (n: number) => Math.max(-1, Math.min(1, n));
 
     const onDown = (e: PointerEvent) => {
       if (e.pointerType === "touch" || e.pointerType === "pen") {
         setTouch(true);
+        setGliding(false);
         last = { x: e.clientX, y: e.clientY };
+        history = [{ x: e.clientX, t: e.timeStamp }];
       }
     };
+
+    /* Release is where a gesture usually dies on the web: the finger lifts,
+       the transform stops on the exact pixel it was on, and every bit of
+       speed the hand had is thrown away. Here the release speed instead
+       chooses a new target — the point the crest would coast to if nothing
+       stopped it — and the existing damper carries it there, at a slower
+       rate so it reads as a glide rather than a snap. */
     const onUp = () => {
+      const from = history[0];
+      const to = history[history.length - 1];
       last = null;
+      if (!from || !to) return;
+      const dt = to.t - from.t;
+      history = [];
+      // Too slow to be a throw, or the samples are stale: treat it as a stop.
+      if (dt < 8 || dt > 180) return;
+      // px/ms → pointer-units/s, through the same ×3 amplification the drag uses.
+      const vx = ((to.x - from.x) / dt) * 1000 * (2 / window.innerWidth) * 3;
+      if (Math.abs(vx) < 0.35) return;
+      // 0.99 rather than 0.998: the crest is a held object being spun, not a
+      // scroll view — it should coast a beat, not drift for a second and a half.
+      const throwTo = project(vx, 0.99);
+      setGliding(true);
+      setPointer((p) => ({ ...p, x: clamp(p.x + throwTo) }));
     };
+
     const onMove = (e: PointerEvent) => {
       if (e.pointerType === "mouse") {
         setPointer({
@@ -156,17 +185,28 @@ export default function IntroExperience({ onDone }: Props) {
       const dx = ((e.clientX - last.x) / window.innerWidth) * 2 * 3;
       const dy = ((e.clientY - last.y) / window.innerHeight) * 2 * 3;
       last = { x: e.clientX, y: e.clientY };
+      history.push({ x: e.clientX, t: e.timeStamp });
+      if (history.length > 4) history.shift();
       setPointer((p) => ({ x: clamp(p.x + dx), y: clamp(p.y + dy) }));
+    };
+
+    /* Cancel is not a release. The browser takes the pointer away mid-gesture
+       (a scroll won, the pen left the digitiser) and the user never let go of
+       anything — throwing the crest on that would be the page inventing an
+       intent nobody had. It only clears the tracking state. */
+    const onCancel = () => {
+      last = null;
+      history = [];
     };
 
     window.addEventListener("pointerdown", onDown, { passive: true });
     window.addEventListener("pointerup", onUp, { passive: true });
-    window.addEventListener("pointercancel", onUp, { passive: true });
+    window.addEventListener("pointercancel", onCancel, { passive: true });
     window.addEventListener("pointermove", onMove, { passive: true });
     return () => {
       window.removeEventListener("pointerdown", onDown);
       window.removeEventListener("pointerup", onUp);
-      window.removeEventListener("pointercancel", onUp);
+      window.removeEventListener("pointercancel", onCancel);
       window.removeEventListener("pointermove", onMove);
     };
   }, []);
@@ -178,6 +218,13 @@ export default function IntroExperience({ onDone }: Props) {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [finish]);
+
+  // Start fetching + decoding the satellite frames as soon as the intro mounts
+  // (the crest can wait for a click indefinitely) — on a phone the decode is
+  // the slow part, and the loader alone is not always enough time for it.
+  useEffect(() => {
+    preloadZoomStack();
+  }, []);
 
   const launch = useCallback(() => {
     if (stageRef.current !== "crest") return;
@@ -260,6 +307,7 @@ export default function IntroExperience({ onDone }: Props) {
         pointer={pointer}
         light={light}
         touch={touch}
+        gliding={gliding}
         onReady={() => setReady(true)}
       />
 
@@ -355,7 +403,7 @@ export default function IntroExperience({ onDone }: Props) {
           type="button"
           onClick={launch}
           data-intro-launch
-          className="absolute inset-0 z-20 cursor-pointer focus:outline-none"
+          className="group absolute inset-0 z-20 cursor-pointer focus:outline-none"
           aria-label="Pokrenite uvod"
         >
           {/* Above. Large, bold, italic, with the same slow copper glint as
@@ -399,7 +447,13 @@ export default function IntroExperience({ onDone }: Props) {
             <span className="font-eyebrow mb-[8vh] text-center text-[clamp(10px,1.7vmin,13px)] italic tracking-[0.22em] text-white/80">
               {hero.introTiers}
             </span>
-            <span className="font-display text-[15px] tracking-tight text-white/90">
+            {/* The hit area is the whole viewport, so it cannot scale itself —
+                that would move the entire overlay. It carries `group` and the
+                visible call to action answers the press instead. This is the
+                first interaction anyone has with the site, and until now it
+                had no pressed state at all: you clicked the crest and nothing
+                acknowledged it until the loader appeared. */}
+            <span className="font-display text-[15px] tracking-tight text-white/90 transition-transform duration-100 ease-out group-active:scale-[0.97]">
               <span className="inline-block animate-pulse">Kliknite grb</span>
             </span>
           </span>

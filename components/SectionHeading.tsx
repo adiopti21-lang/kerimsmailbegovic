@@ -17,7 +17,7 @@ export default function SectionHeading({
   const dark = tone === "dark";
 
   return (
-    <Reveal className="max-w-3xl">
+    <Reveal tier="heading" className="max-w-3xl">
       <p
         className={`font-eyebrow mb-5 flex items-center gap-3 ${
           dark ? "text-signal-soft" : "text-muted"
@@ -27,7 +27,7 @@ export default function SectionHeading({
         {eyebrow}
       </p>
       <h2
-        className={`font-display text-[length:var(--text-display)] leading-[1.02] ${
+        className={`font-display t-display text-[length:var(--text-display)] leading-[1.02] ${
           dark ? "text-white" : "text-body"
         }`}
       >

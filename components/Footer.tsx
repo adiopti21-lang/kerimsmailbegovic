@@ -33,7 +33,6 @@ export default function Footer() {
             <p className="mt-3 max-w-[34ch] text-[15px] leading-relaxed text-white/60">
               {profile.role}, Općina {profile.municipality}.
             </p>
-            <p className="font-eyebrow mt-5 text-copper">{profile.party}</p>
           </div>
 
           <nav aria-label="Podnožje">
@@ -70,7 +69,7 @@ export default function Footer() {
                 Stranica without wrapping the address. */}
             <a
               href={`mailto:${contact.email}`}
-              className="link-underline inline-flex items-center gap-2 text-[13px] text-white/75 md:text-[15px]"
+              className="link-underline inline-flex items-center gap-2 text-[13px] text-white/75 max-[359px]:break-all md:text-[15px]"
             >
               <Mail size={15} className="shrink-0 text-copper" />
               {contact.email}

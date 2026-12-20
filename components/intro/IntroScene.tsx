@@ -24,6 +24,8 @@ type SceneProps = {
   pointer: { x: number; y: number };
   light: boolean;
   touch?: boolean;
+  /** Set while the crest is coasting after a thrown release. */
+  gliding?: boolean;
 };
 
 type RootProps = SceneProps & { onReady?: () => void };
@@ -189,6 +191,14 @@ export default function IntroScene({ onReady, ...props }: RootProps) {
          the bevel edges are where the crest earns its depth. */
       dpr={props.light ? [1, 2] : [1, 2.5]}
       gl={{ antialias: true, powerPreference: "high-performance", alpha: true }}
+      /* From the descent on, the opaque dive canvas (SatelliteDive) covers
+         this one completely. Rendering the crest at DPR 2.5 underneath it
+         only stole GPU time from the dive — on a phone, most of it. */
+      frameloop={
+        props.stage === "descent" || props.stage === "arrival" || props.stage === "done"
+          ? "never"
+          : "always"
+      }
     >
       {/* No opaque background: the nebula and planet-halo behind this canvas
           are CSS layers. Gradients that large are far cheaper and smoother

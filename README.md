@@ -7,6 +7,28 @@ Next.js 15 · React 19 · Tailwind v4 · Motion · Lenis
 
 ---
 
+## Ova verzija — Kolumne-Naslov-SemifinalVersion4
+
+Datum: 18. 12. 2026. Baza: `Kolumne-Zastava-Citanje-SemifinalVersion3`.
+
+**Šta je promijenjeno**
+
+- `content/site.ts` → `columns.heading`: naslov sekcije Kolumne je sada
+  "Moji autorski tekstovi, promišljanja o politici, odgovornom upravljanju i
+  društvenoj zajednici." (prije: "…o politici, odgovornosti i zajednici.").
+- `content/site.ts` → `columns.intro`: potpis "Srdačno, vaš Kerim." uklonjen
+  (prazan string).
+- `CLAUDE.md`: ažurirano pravilo za deploy (kraj kruga ide kroz `/deploy`).
+
+**Testirano**
+
+- `npm run build` prošao (8/8 statičkih stranica, `/kolumne/[slug]` prerenderan).
+- Vercel production: status Ready, aliasirano na www.smailbegovic.ba.
+
+**Otvoreno**
+
+- Test na telefonu je i dalje na listi u `docs/map-otvoreno.md`.
+
 ## Verzije
 
 Svaka verzija je svoj branch s vlastitim README-om o tome šta je promijenila.
