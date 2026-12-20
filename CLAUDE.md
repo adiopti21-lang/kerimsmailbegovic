@@ -57,7 +57,7 @@ redoslijed — X za zatvaranje mora ostati iznad menija, meni iznad chata.
 | `HERO.H1` | naslov "VAŠ GLAS U VIJEĆU" — telefon: sadržaj `pt-4 pb-12` (bilo `py-12`) da naslov stoji iznad grebena |
 | `HERO.SUB` | paragraf ispod naslova |
 | `HERO.POR` | portret + potpis · [PortraitFrame.tsx](components/PortraitFrame.tsx) |
-| `HERO.QN` | tri kutije na dnu, sve iste visine (mjereno) |
+| `HERO.QN` | **četiri** kutije na dnu (Prioriteti · Inicijative · Zvanični izvori · Novosti), sve iste visine (mjereno); `md` 4 kolone sa zbijenim razmacima, puni razmak od `xl` |
 
 ### Sekcije redom · [app/page.tsx](app/page.tsx)
 
@@ -66,6 +66,7 @@ redoslijed — X za zatvaranje mora ostati iznad menija, meni iznad chata.
 | `MARQ` | pokretna traka | — | [Marquee.tsx](components/Marquee.tsx) |
 | `STAT` | digitalna silueta Sarajeva + refleksija (četiri broja uklonjena; `stats` u site.ts ostaje, nigdje se ne prikazuje) | — | [Stats.tsx](components/Stats.tsx) · `.sk-*` u `globals.css` |
 | `BIO` | Biografija | `#biografija` | [Biography.tsx](components/Biography.tsx) |
+| `NEWS` | Novosti — "Aktuelne aktivnosti", 3D kotač od 10 vijesti (6 s Kerimovog IG-a + 4 sa starigrad.ba); tamna, odmah poslije `BIO` pa `ANIM.DIM` i dalje pada na tamno; **naslovnice pod pravilom** `NEWS.IMG` | `#novosti` | [News.tsx](components/News.tsx) · sadržaj `news` u site.ts · slike `public/images/novosti/` |
 | `PRI` | Prioriteti | `#prioriteti` | [Priorities.tsx](components/Priorities.tsx) |
 | `INI` | Inicijative | `#inicijative` | [Initiatives.tsx](components/Initiatives.tsx) |
 | `SRC` | Zvanični izvori | `#izvori` | [OfficialSources.tsx](components/OfficialSources.tsx) |
@@ -110,7 +111,7 @@ ostaje Escape i sr-only dugme za tastaturu/čitače.
 | `INTRO.SPACE` | zvijezde, maglina, planeta | — | [IntroScene.tsx](components/intro/IntroScene.tsx) · [SpaceBackdrop.tsx](components/intro/SpaceBackdrop.tsx) |
 | `INTRO.CHARGE` | loader: bakreni luk + crtice po obodu + kontra-luk + glow, **ispod** grba | 1800 ms | `TIMING.chargingMs` |
 | `INTRO.BANG` | bljesak | 500 ms | `TIMING.bangMs` |
-| `INTRO.DIVE` | pad iz svemira; oblaci u tri sloja: **stalna rubna izmaglica** (garancija da strane nisu crne) + **4 "deka" koje prolaze pored kamere** (vezane za `p`) + 3 drifting bloba | 3200 ms | [SatelliteDive.tsx](components/intro/SatelliteDive.tsx) |
+| `INTRO.DIVE` | **"iz svemira do krova"** — jedan WebGL shader, prava 3D kamera: globus u svemiru (zvijezde, terminator, sjaj atmosfere) → zaokret + nagib do horizonta na rubu svemira → 3 sloja 3D oblaka sa sjenama na tlu (`LAYERS`) → okomito na Vijećnicu. Satelitski ladder radi kao **clipmap** (svaki piksel uzima najfiniji nivo). Koreografija: `pitchAt` / `headingAt` / `fovDiagAt`; sve je 0 na p=1 pa je zadnji frejm isti kao prije. `DomDive` = fallback (nema WebGL / highp / 7 tex jedinica) | 3200 ms | [SatelliteDive.tsx](components/intro/SatelliteDive.tsx) |
 | `INTRO.LAND` | slijetanje na Vijećnicu + predaja stranici | 4200 ms | `TIMING.arrivalMs` |
 | `INTRO.GATE` | jednom po sesiji, `?intro=0/1`, reduced-motion | — | [IntroGate.tsx](components/intro/IntroGate.tsx) |
 | `INTRO.FIT` | kako se grbovi lijepe na 3D štit | — | vidi ispod |
@@ -167,8 +168,10 @@ Sve poštuju `prefers-reduced-motion`.
 | `ANIM.SHEET` | chat kao bottom sheet na telefonu | `ChatWidget.tsx` |
 | `ANIM.JRN` | 4 stanice "Put inicijative" | `InitiativeJourney.tsx` — `TICK_MS = 1000` |
 | `ANIM.LINK` | podvlaka pri hoveru | `globals.css` `.link-underline` (260 ms) |
-| `ANIM.CLOUD` | oblaci u dive-u | `globals.css` `@keyframes cloud-drift`; alfe u `SatelliteDive.tsx` |
+| `ANIM.CLOUD` | oblaci u dive-u | `SatelliteDive.tsx` → `LAYERS` (pass = trenutak prolaska, thick, scale, cover, alpha, field); šum iz **teksture** `buildNoise()`, ne iz matematike; `cloud-drift` u `globals.css` koristi samo DOM fallback |
 | `ANIM.MARQ` | pokretna traka | `Marquee.tsx` |
+| `ANIM.NEWS` | kotač novosti: srednja kartica naprijed, bočne rotateY/scale/z + tamni veo, izvod i bakrena linija samo na srednjoj; drift zdesna nalijevo; ulazni zamah zdesna (spring 1,7 s) + riječi naslova se dižu; staje na hover/dodir/fokus/van ekrana, nastavlja poslije 3,2 s; drag sa zamahom; klik na bočnu karticu je centrira; **bez "Povuci" mjehura** (uklonjen 10. 12. 2026); parallax + zoom naslovnice | `News.tsx` — konstante na vrhu (`TILT_DEG 16`, `SHRINK 0.08`, `SINK_PX 70`, `VEIL 0.34`, `DRIFT_PX_PER_S 38`) |
+| `NEWS.IMG` | **pravilo naslovnica:** nikad uvećana (kutija kartice 844×986 px na 2× ekranu) i oštra (Laplacian ≥ 80; stari 640px thumbnaili su davali 11–38). `prebuild` pokreće provjeru — build pada ako ijedna ne prođe. Uvijek puna slika sa stranice objave / originala galerije, nikad grid thumbnail ili og:image | [check-news-images.mjs](scripts/check-news-images.mjs) |
 | `ANIM.TOK` | **spring tokeni + gesture fizika** | [lib/motion.ts](lib/motion.ts) |
 | `ANIM.PRESS` | press feedback na svako dugme | `globals.css` `.press` |
 | `ANIM.THROW` | zamah grba u introu poslije otpuštanja prsta | `IntroExperience.tsx` `onUp` + `CrestDiamond.tsx` `GLIDE_RATE` |
@@ -254,6 +257,10 @@ light-on-light i panel se gubio.
   primjenjuje operacije **fiksnim internim redom**, ne redom poziva (`extract`
   ide prije `extend`) — razdvoji u dva `sharp()` poziva. Sva tri su me koštala
   po jedan krug u `build-grb-ks.mjs`.
+- **INTRO.DIVE crni pravougaonici samo na telefonu** = mobilni Chrome rasterizuje ogromne skalirane slojeve (128vmax × 4, `mask-image` koja se mijenja svaki frejm) u pločicama; nespremna pločica pokaže `#03070f` ispod. Brojkama se ne popravlja — zato je pad prebačen u WebGL. **Nikad više full-screen `<img>`/maske skalirane per-frame na telefonu.** Provjera: `node scripts/shot-dive-gl.mjs` (lažni sat, broji tamne frejmove; `SHOT_DEV=phone|desktop`).
+- **Šum u shaderu nikad iz hash matematike** (`fract(x*456.21)`): mobilni GPU (Mali/Adreno) to računa manjom preciznošću i oblaci se raspadnu u fasete "razbijenog stakla" — samo na telefonu. Šum = tekstura generisana na CPU-u. Ray-sfera presjek uvijek stabilnom formom `t = c/(-b+sqrt(b²-c))`.
+- **R3F canvas grba se gasi (`frameloop="never"`) od descenta** — bio je ispod neprozirnog pada i trošio GPU na DPR 2,5.
+- **WebGL + React StrictMode:** `loseContext()` u cleanupu + isti canvas = drugi mount dobije mrtav kontekst. Canvas se kreira svjež u efektu.
 - **PowerShell + `node -e "..."`**: PowerShell guta `$` (`$eval`, `$('...')`).
   Za Playwright uvijek fajl u `scripts/`, nikad inline.
 
@@ -389,10 +396,11 @@ introu, navedi fazu (`INTRO.CHARGE`) — idem `grep`-om na taj blok, ne čitam f
   Postaviti kraći oblik ako je predugačak.
 - Chat launcher na telefonu nakratko prekrije `HERO.MDT` traku dok prolazi —
   kao i svaki drugi sadržaj; `top-only` stop drži ga samo na vrhu stranice.
+- **`NEWS`:** 10 vijesti je **prijedlog** — Kerim bira. Logged-out IG pokazuje samo 12 zadnjih objava (6 radnih), pa su 4 dopunjene vijestima sa starigrad.ba gdje je imenovan. Pune slike: `node scripts/scrape-ig-post.mjs <url>` (jedna objava po procesu — batch verzija je dvaput visila). Imena fajlova nose `-hd` jer su stari mutni fajlovi imali ista imena, a Next/Vercel keš slika je po URL-u. "Novosti" nije u `HDR.NAV` (nije traženo).
 - Facebook URL nedostaje — `contact.social[1].url`
 - `robots: noindex` je aktivan
 - `CHAT` nema Slack/Telegram relay
-- Rate limiti (5/min · 10/dan po IP iz `x-real-ip` / `x-vercel-forwarded-for`) dijele se preko Upstash-a (`UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN`), uz rezervu u memoriji kad nije podešen; `API` provjerava Origin (`ALLOWED_ORIGINS`), `application/json` (415) i 16 KB (413)
+- Rate limiti (5/min · 10/dan po IP iz `x-real-ip` / `x-vercel-forwarded-for`) dijele se preko Upstash-a (`UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN`), uz rezervu u memoriji kad nije podešen; `API` provjerava Origin (ugrađeno: `.ba`, `www.ba`, **`kerimsmailbegovic.vercel.app`**, vlastiti `VERCEL_URL`/`VERCEL_BRANCH_URL` svakog deploymenta; dodatno `ALLOWED_ORIGINS`; localhost samo van produkcije), `application/json` (415) i 16 KB (413). **Zamka:** bez vercel.app u listi chat je na živom sajtu vraćao 403 na svaku poruku
 - `initiatives.items` je prazan
-- **`INI.FORM`:** ključ dolazi iz `NEXT_PUBLIC_WEB3FORMS_KEY` (`NEXT_PUBLIC_WEB3FORMS_KEY_OVERRIDE` ima prednost i dodaje "[TEST]" u naslov); bez ključa forma piše "nije dostupno" i slanje je onemogućeno. Stvarni ključevi u Vercelu su na vlasniku (`docs/SETUP-FORM-CHAT.md`). GDPR je pravi checkbox (Da/Ne), slanje blokirano u JS-u dok nije označen; spam: hCaptcha + honeypot (captcha se mora uključiti i u Web3Forms dashboardu). Prilozi su isključeni (`ATTACHMENTS_ENABLED = false`) jer su Web3Forms **Pro** funkcija. Tekst o obradi podataka (`initiativeForm.privacyNotice`) i rok čuvanja od 12 mjeseci su **nacrt** — traže Kerimovo odobrenje. Kategorije su predložene, ne preuzete iz zvanične liste (Općina je ne objavljuje). Web3Forms besplatni plan nema vlastiti HTML šablon: "šablon" e-maila je fiksni redoslijed polja s bosanskim nazivima.
+- **`INI.FORM`:** ključ dolazi iz `NEXT_PUBLIC_WEB3FORMS_KEY` (`NEXT_PUBLIC_WEB3FORMS_KEY_OVERRIDE` ima prednost i dodaje "[TEST]" u naslov); bez ključa forma piše "nije dostupno" i slanje je onemogućeno. Stvarni ključevi u Vercelu su na vlasniku (`docs/SETUP-FORM-CHAT.md`); sada TEST ključ kao `_OVERRIDE` u Vercel Production + Preview i u `.env.local`. GDPR je pravi checkbox (Da/Ne), slanje blokirano u JS-u dok nije označen; spam: hCaptcha + honeypot (captcha se mora uključiti i u Web3Forms dashboardu). Prilozi su isključeni (`ATTACHMENTS_ENABLED = false`) jer su Web3Forms **Pro** funkcija. Tekst o obradi podataka (`initiativeForm.privacyNotice`) i rok čuvanja od 12 mjeseci su **nacrt** — traže Kerimovo odobrenje. Kategorije su predložene, ne preuzete iz zvanične liste (Općina je ne objavljuje). Web3Forms besplatni plan nema vlastiti HTML šablon: "šablon" e-maila je fiksni redoslijed polja s bosanskim nazivima.
 - Prava na `HERO.BG` fotografiju i na upotrebu grbova nisu potvrđena

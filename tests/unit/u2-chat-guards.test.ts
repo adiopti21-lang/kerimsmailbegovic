@@ -63,6 +63,29 @@ describe("isAllowedOrigin", () => {
     expect(isAllowedOrigin("https://c.example", env)).toBe(false);
   });
 
+  it("allows the live vercel.app address without any env", () => {
+    expect(isAllowedOrigin("https://kerimsmailbegovic.vercel.app", prod)).toBe(true);
+    expect(isAllowedOrigin("http://kerimsmailbegovic.vercel.app", prod)).toBe(false);
+    expect(isAllowedOrigin("https://kerimsmailbegovic.vercel.app.evil.example", prod)).toBe(false);
+  });
+
+  it("allows the deployment's own Vercel URLs (bare host or with scheme), nothing else", () => {
+    const env = {
+      NODE_ENV: "production",
+      VERCEL_URL: "kerimsmailbegovic-abc123-ad-ss.vercel.app",
+      VERCEL_BRANCH_URL: "https://kerimsmailbegovic-git-novosti-ad-ss.vercel.app/",
+    };
+    expect(isAllowedOrigin("https://kerimsmailbegovic-abc123-ad-ss.vercel.app", env)).toBe(true);
+    expect(isAllowedOrigin("https://kerimsmailbegovic-git-novosti-ad-ss.vercel.app", env)).toBe(true);
+    expect(isAllowedOrigin("https://kerimsmailbegovic-other-ad-ss.vercel.app", env)).toBe(false);
+    expect(isAllowedOrigin("https://kerimsmailbegovic-abc123-ad-ss.vercel.app", prod)).toBe(false);
+  });
+
+  it("ignores blank Vercel URL variables", () => {
+    const env = { NODE_ENV: "production", VERCEL_URL: "  ", VERCEL_BRANCH_URL: "" };
+    expect(isAllowedOrigin("https://", env)).toBe(false);
+  });
+
   it("allows http://localhost:3002 outside production only", () => {
     expect(isAllowedOrigin("http://localhost:3002", { NODE_ENV: "development" })).toBe(true);
     expect(isAllowedOrigin("http://localhost:3002", { NODE_ENV: "test" })).toBe(true);

@@ -41,12 +41,15 @@ export default function Priorities() {
       <div className="shell relative">
         <SectionHeading
           eyebrow="Prioriteti"
-          title="Četiri stvari koje mjerim"
-          intro="Vijeće odlučuje o budžetu, prostornom uređenju i komunalnim uslugama. Ovo su oblasti u kojima tražim rezultat i po kojima me možete mjeriti."
+          title="Četiri stvari koje mjerim:"
           tone="dark"
         />
+        <div
+  aria-hidden="true"
+  className="mt-10 h-px w-full bg-white/15"
+        />
 
-        <div className="relative mt-16 grid gap-px bg-white/12 md:grid-cols-2">
+        <div className="relative mt-10 grid gap-px bg-white/12 md:grid-cols-2">
           <motion.span
             aria-hidden="true"
             style={{ scaleY: reduce ? 1 : railScale, transformOrigin: "top" }}

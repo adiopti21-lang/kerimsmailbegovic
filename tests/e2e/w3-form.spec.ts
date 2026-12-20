@@ -1,7 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
 import { execSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
-import { startNext, shot, mark, evidence, type NextServer } from "./_helpers";
+import { startNext, shot, mark, evidence, NEXT_BUILD_CMD, type NextServer } from "./_helpers";
 import { installStubs, type Recorded } from "./w3/stubs";
 
 /* Reduced motion switches off Lenis smooth-scroll and the reveal animations (the site honours the
@@ -182,9 +182,9 @@ test.describe("W3 form (no key build)", () => {
   test.beforeAll(async () => {
     test.setTimeout(240_000);
     if (!existsSync(".next-nokey/BUILD_ID") || process.env.REBUILD === "1") {
-      execSync("node_modules/.bin/next build", {
+      execSync(NEXT_BUILD_CMD, {
         stdio: "inherit",
-        env: { ...process.env, NEXT_DIST_DIR: ".next-nokey", NEXT_PUBLIC_WEB3FORMS_KEY: "" },
+        env: { ...process.env, NEXT_DIST_DIR: ".next-nokey", NEXT_PUBLIC_WEB3FORMS_KEY: "", NEXT_PUBLIC_WEB3FORMS_KEY_OVERRIDE: "" },
       });
     }
     srv = await startNext(3213, { NEXT_DIST_DIR: ".next-nokey" });

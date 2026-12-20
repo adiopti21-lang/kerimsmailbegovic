@@ -11,7 +11,12 @@ const ALLOWED: string[] = JSON.parse(readFileSync("tests/fixtures/allowed-deps.j
 function audit() {
   let out = "";
   try {
-    out = execFileSync("npm", ["audit", "--omit=dev", "--json"], { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
+    /* shell on Windows: npm is npm.cmd there, which execFile cannot start. */
+    out = execFileSync("npm", ["audit", "--omit=dev", "--json"], {
+      encoding: "utf8",
+      maxBuffer: 64 * 1024 * 1024,
+      shell: process.platform === "win32",
+    });
   } catch (e) {
     out = (e as { stdout?: string }).stdout ?? "";
   }

@@ -4,12 +4,20 @@ import type { Page, TestInfo } from "@playwright/test";
 
 /* ---------- server ---------- */
 
+/** Next's CLI entry, run with the current node (works on Windows too). */
+export const NEXT_BIN = "node_modules/next/dist/bin/next";
+/** Shell command for `next build`, quoted for paths with spaces. */
+export const NEXT_BUILD_CMD = `"${process.execPath}" ${NEXT_BIN} build`;
+
 export type NextServer = { url: string; stop: () => Promise<void>; logs: () => string };
 
 /** Starts `next start` on `port` with extra env. Uses the build in NEXT_DIST_DIR (default .next). */
 export async function startNext(port: number, env: Record<string, string | undefined> = {}): Promise<NextServer> {
   let out = "";
-  const proc: ChildProcess = spawn("node_modules/.bin/next", ["start", "-p", String(port)], {
+  /* node + Next's JS entry, not node_modules/.bin/next: the .bin shim is a
+     shell script on Unix and a .cmd on Windows, and spawn() without a shell
+     cannot start the .cmd. This form runs the same on both. */
+  const proc: ChildProcess = spawn(process.execPath, [NEXT_BIN, "start", "-p", String(port)], {
     env: { ...process.env, NODE_ENV: "production", ...env } as NodeJS.ProcessEnv,
     stdio: ["ignore", "pipe", "pipe"],
   });

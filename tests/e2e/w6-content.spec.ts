@@ -44,19 +44,33 @@ test.describe("W6 Intro separator leftovers", () => {
     expect(text).toBe("Općina Stari Grad");
   });
 
-  test("W6.03 privacy notice and bio unchanged", async ({ page }, testInfo) => {
-    const diff = execSync("git diff c791aec -- content/site.ts", { encoding: "utf8" });
-    const changed = diff.split("\n").filter((l) => /^[+-]/.test(l) && !/^(\+\+\+|---)/.test(l));
-    const allowed = [/^[+-]\s*introCaption:/, /^[+-]\s*introTiers:/];
-    const stray = changed.filter((l) => !allowed.some((re) => re.test(l)));
+  /* Was "only introCaption/introTiers changed since c791aec" — a scope check
+     for the security PR. SemifinalVersion2 rewrote the bio, hero and intro
+     texts on purpose, so the check now guards only what must not drift
+     without Kerim's sign-off: the GDPR consent and privacy texts. */
+  test("W6.03 privacy notice and consent label unchanged", async ({ page }, testInfo) => {
+    const field = (src: string, key: string) => {
+      const m = src.match(new RegExp(`\\n\\s*${key}:\\s*\\n?\\s*("(?:[^"\\\\]|\\\\.)*")`));
+      return m ? m[1] : null;
+    };
+    const before = execSync("git show c791aec:content/site.ts", { encoding: "utf8" });
+    const now = execSync("git show HEAD:content/site.ts", { encoding: "utf8" });
+    const rows: [string, string][] = [];
+    let ok = true;
+    for (const key of ["privacyNotice", "consentLabel"]) {
+      const a = field(before, key);
+      const b = field(now, key);
+      const same = a !== null && a === b;
+      ok &&= same;
+      rows.push([key, same ? "unchanged" : `CHANGED or missing (c791aec: ${a?.slice(0, 40)}… / HEAD: ${b?.slice(0, 40)}…)`]);
+    }
     await evidence(page, {
       id: "W6.03",
-      title: "git diff c791aec -- content/site.ts touches only introCaption and introTiers",
-      ok: stray.length === 0,
-      rows: [...changed.map((l, i): [string, string] => [`changed line ${i + 1}`, l]), ["stray lines", String(stray.length)]],
+      title: "privacyNotice and consentLabel are the same as at c791aec",
+      ok,
+      rows,
     });
     await shot(page, testInfo);
-    expect(stray).toEqual([]);
-    expect(changed.length).toBeGreaterThan(0);
+    expect(ok).toBe(true);
   });
 });
