@@ -31,11 +31,11 @@ export const profile = {
 
 export const nav = [
   { label: "Početna", href: "/" },
-  { label: "Biografija", href: "/#biografija" },
+  { label: "Novosti", href: "/#novosti" },
   { label: "Prioriteti", href: "/#prioriteti" },
   { label: "Inicijative", href: "/#inicijative" },
-  { label: "Novosti", href: "/#novosti" },
   { label: "Kolumna", href: "/#kolumne" },
+  { label: "Biografija", href: "/#biografija" },
   { label: "Kontakt", href: "/#kontakt" },
 ] as const;
 

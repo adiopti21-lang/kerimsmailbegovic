@@ -15,12 +15,12 @@ export default function HomePage() {
       <Hero />
       <Marquee />
       <Stats />
-      <Biography />
+      <News />
       <Priorities />
       <Columns />
-      <News />
       <Initiatives />
       <OfficialSources />
+      <Biography />
       <Contact />
     </>
   );
