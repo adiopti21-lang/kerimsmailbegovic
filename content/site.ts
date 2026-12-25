@@ -221,6 +221,18 @@ export const news: {
     "Pregled rada u Općinskom vijeću i aktivnosti u zajednici — sjednice, realizovane inicijative i projekti u Starom Gradu.",
   items: [
     {
+      id: "godisnji-izvjestaj-2026",
+      date: "2026-12-25",
+      tag: "Izvještaj",
+      title: "Godišnji izvještaj Općine Stari Grad za 2026. godinu",
+      excerpt:
+        "U Domu Oružanih snaga BiH održan je godišnji izvještaj Općine Stari Grad Sarajevo za 2026. godinu. Tokom godine realizovane su brojne aktivnosti i projekti proizašli iz vijećničkih inicijativa.",
+      image: "/images/novosti/godisnji-izvjestaj-2026-hd.jpg",
+      imageAlt: "Kerim Smailbegović na godišnjem izvještaju Općine Stari Grad Sarajevo",
+      focus: "50% 40%",
+      href: "https://www.instagram.com/smailbegovic.kerim/p/DhRDYjKlLH7/",
+    },
+    {
       id: "cumurija",
       date: "2026-12-09",
       tag: "Infrastruktura",
