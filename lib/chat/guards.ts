@@ -3,7 +3,7 @@
 
 const ALLOWED_ORIGINS_BUILTIN = [
   "https://smailbegovic.ba",
-  "https://smailbegovic.ba",
+  "https://www.smailbegovic.ba",
   "https://kerimsmailbegovic.ba",
   "https://kerimsmailbegovic.ba",
   "https://workers.dev",
